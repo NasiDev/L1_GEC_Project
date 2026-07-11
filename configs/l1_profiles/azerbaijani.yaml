@@ -1,0 +1,33 @@
+# L1 profile: Azerbaijani
+#
+# STATUS: STUB — NOT YET IMPLEMENTED.
+#
+# Note: Alisoy (2025), "Training a Bespoke Grammatical Error Correction Model
+# for Azerbaijani EFL Learners," already exists as prior work on exactly this
+# L1 population (see docs/related_work.md). This project positions itself as
+# extending that line of work to Turkish (implemented) rather than duplicating
+# it for Azerbaijani. This stub exists only to demonstrate the framework's
+# extensibility, per docs/RESEARCH_SPEC.md Section 9's "expected contributions"
+# — it is explicitly NOT claimed as a novel contribution if implemented, since
+# Alisoy (2025) already covers this population.
+#
+# To implement this profile:
+#   1. Alisoy (2025)'s dataset is privately held (3,000 annotated sentence
+#      pairs); it is not publicly redistributed. A new data source or direct
+#      contact with the author would be required.
+#   2. Implement a loader class satisfying src/l1_gec/data/base_loader.py.
+#   3. Populate `known_transfer_patterns` (see turkish.yaml for the analogous,
+#      implemented example — Azerbaijani shares several Turkic-family patterns).
+
+l1_code: aze
+l1_name: Azerbaijani
+language_family: Turkic
+status: stub_not_implemented
+
+known_transfer_patterns: []  # to be populated once implemented; see comment above
+
+data_source:
+  name: null
+  loader_class: null
+  license: null
+  access_note: "Alisoy (2025)'s dataset is not publicly available. No alternative free source identified yet."

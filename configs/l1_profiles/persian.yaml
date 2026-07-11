@@ -1,0 +1,30 @@
+# L1 profile: Persian (Farsi)
+#
+# STATUS: STUB — NOT YET IMPLEMENTED.
+#
+# This file exists to document the intended extension point of the framework,
+# not to claim a working Persian pipeline. No verified, freely-available
+# English-learner corpus with a Persian L1 subset was identified during the
+# initial data-source search (see docs/related_work.md for the search record).
+#
+# To implement this profile:
+#   1. Identify and document a data source in `data_source` below.
+#   2. Implement a loader class satisfying the interface in
+#      src/l1_gec/data/base_loader.py (e.g., `PersianCorpusLoader`).
+#   3. Populate `known_transfer_patterns` from the SLA literature on Persian
+#      learners of English (e.g., differential object marking, prepositional
+#      system differences, evidentiality-related tense/aspect transfer).
+#   4. Remove this stub notice once the profile is implemented and tested.
+
+l1_code: fas
+l1_name: Persian
+language_family: Indo-Iranian
+status: stub_not_implemented
+
+known_transfer_patterns: []  # to be populated once implemented
+
+data_source:
+  name: null
+  loader_class: null
+  license: null
+  access_note: "No verified free data source identified yet. Do not run experiments against this profile."

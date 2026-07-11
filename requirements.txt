@@ -1,0 +1,42 @@
+# Core ML / NLP
+torch>=2.2.0
+transformers>=4.40.0
+datasets>=2.19.0
+accelerate>=0.30.0
+sentencepiece>=0.2.0
+evaluate>=0.4.2
+
+# GEC-specific tooling
+errant>=3.0.0
+sacrebleu>=2.4.0
+# gector is not published to PyPI; installed from its source repo (confirmed
+# working API as of the unofficial gotutiyan/gector implementation). See
+# src/l1_gec/models/run_gector.py module docstring for the additional
+# manual step required (downloading verb-form-vocab.txt) before use.
+gector @ git+https://github.com/gotutiyan/gector
+
+# Data handling
+pandas>=2.2.0
+numpy>=1.26.0
+pyyaml>=6.0.1
+matplotlib>=3.8.0
+
+# Experiment tracking
+mlflow>=2.13.0
+
+# API baseline (optional, budget-gated — see docs/RESEARCH_SPEC.md Section 5)
+openai>=1.30.0
+
+# Statistics
+scipy>=1.13.0
+scikit-learn>=1.4.0
+
+# Testing & code quality
+pytest>=8.2.0
+pytest-cov>=5.0.0
+ruff>=0.4.0
+black>=24.4.0
+mypy>=1.10.0
+
+# Utilities
+tqdm>=4.66.0

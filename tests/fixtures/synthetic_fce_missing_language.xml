@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SYNTHETIC TEST FIXTURE — NOT REAL FCE CORPUS DATA. Deliberately missing <language> to test schema-mismatch detection. -->
+<coded_answer>
+  <head>
+    <candidate number="7777"/>
+    <score>30</score>
+  </head>
+  <answer1>
+    <p>This document has no language tag.</p>
+  </answer1>
+</coded_answer>

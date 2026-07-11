@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SYNTHETIC TEST FIXTURE — NOT REAL FCE CORPUS DATA. See synthetic_fce_turkish.xml. -->
+<coded_answer>
+  <head>
+    <candidate number="8888"/>
+    <language>French</language>
+    <score>28</score>
+  </head>
+  <answer1>
+    <p>This document should be filtered out when loading for Turkish.</p>
+  </answer1>
+</coded_answer>

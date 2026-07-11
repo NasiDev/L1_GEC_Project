@@ -1,0 +1,38 @@
+# Experiment config: instruction-tuned open-weight LLM baseline (inference-only, ADR 0005).
+#
+# Evaluated under zero-shot and few-shot prompting. No fine-tuning is performed —
+# this tests whether general-purpose instruction-following alone handles
+# L1-transfer error categories, without any Turkish-specific training signal.
+
+experiment_name: eval_instruct_llm_turkish_fce
+l1_profile: configs/l1_profiles/turkish.yaml
+
+model:
+  # Candidate checkpoints — final choice depends on what runs within Colab
+  # free-tier memory constraints; document the actual choice used in
+  # docs/results_analysis.md once Step 4 is implemented.
+  # Compute-constrained substitution: Qwen2.5-1.5B-Instruct was the original
+  # candidate but is impractical on 16GB RAM, CPU-only hardware. Replaced
+  # with the 0.5B variant from the same model family/instruction-tuning
+  # lineage — see docs/report.md, Section 3.3, for the validity rationale.
+  candidate_checkpoints:
+    - "Qwen/Qwen2.5-0.5B-Instruct"
+    - "google/gemma-2-2b-it"
+  role: inference_only_baseline
+
+prompting:
+  strategy: [zero_shot, few_shot]
+  few_shot_num_examples: 3
+  few_shot_selection: "random, fixed seed 42, drawn from the training split only (never from test)"
+  prompt_template: >
+    Correct the grammatical errors in the following sentence written by a
+    Turkish-speaking learner of English. Return only the corrected sentence.
+    Sentence: {source_text}
+
+evaluation:
+  test_split_source: "same split as finetune_t5.yaml (split_seed: 42)"
+  metrics: [errant_precision, errant_recall, errant_f0_5, bleu, chrf]
+  breakdown_by_category: true
+
+output:
+  results_file: "results/turkish_fce/baseline_comparison.csv"

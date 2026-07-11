@@ -1,0 +1,38 @@
+# L1 profile: Turkish
+#
+# This is the implemented profile for the current study. See
+# configs/l1_profiles/persian.yaml and azerbaijani.yaml for extensibility
+# stubs (not yet implemented — see docs/RESEARCH_SPEC.md, Section 10, Risks
+# and Limitations, and ADR 0004).
+
+l1_code: tur
+l1_name: Turkish
+language_family: Turkic
+status: implemented
+
+# Known L1-transfer error tendencies, grounded in the second-language
+# acquisition literature on Turkish learners of English. These categories
+# are the primary hypothesis-relevant categories in the evaluation design
+# (docs/RESEARCH_SPEC.md, Section 4).
+known_transfer_patterns:
+  - category: article_omission
+    description: "Turkish has no article system; article omission/misuse is a common transfer error."
+  - category: preposition_substitution
+    description: "Turkish uses case-marking suffixes where English uses prepositions, causing substitution errors."
+  - category: word_order_transfer
+    description: "Turkish is SOV (subject-object-verb); transfer can produce non-standard English word order."
+
+# Control (non-L1-transfer) categories, used to check whether a system fails
+# generally vs. specifically on L1-transfer categories.
+control_categories:
+  - spelling
+  - punctuation
+
+data_source:
+  name: "FCE Public Corpus"
+  citation: "Yannakoudakis, Briscoe & Medlock (2011)"
+  loader_class: FCECorpusLoader
+  subset_filter:
+    L1: "Turkish"
+  license: "Free for research use"
+  access_note: "See data/README.md for exact download and checksum verification steps."

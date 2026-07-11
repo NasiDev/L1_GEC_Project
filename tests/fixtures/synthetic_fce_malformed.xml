@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SYNTHETIC TEST FIXTURE — deliberately malformed (unclosed tag) to test that fce_loader.py skips it gracefully instead of crashing the whole batch. -->
+<coded_answer>
+  <head>
+    <language>Turkish</language>
+  <answer1>
+    <p>This file is missing its closing tags.

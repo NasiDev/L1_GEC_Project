@@ -1,0 +1,21 @@
+# Experiment config: GECToR baseline evaluation (inference-only, ADR 0005).
+#
+# GECToR (Omelianchuk et al., 2020) is a GEC-specific edit-tagging model.
+# We use a publicly released pretrained checkpoint and do NOT fine-tune it —
+# this config governs an evaluation run only.
+
+experiment_name: eval_gector_turkish_fce
+l1_profile: configs/l1_profiles/turkish.yaml
+
+model:
+  architecture: gector
+  pretrained_checkpoint: "gotutiyan/gector-roberta-base-5k"  # public checkpoint; verify availability before use
+  role: inference_only_baseline
+
+evaluation:
+  test_split_source: "same split as finetune_t5.yaml (split_seed: 42)"
+  metrics: [errant_precision, errant_recall, errant_f0_5, bleu, chrf]
+  breakdown_by_category: true
+
+output:
+  results_file: "results/turkish_fce/baseline_comparison.csv"

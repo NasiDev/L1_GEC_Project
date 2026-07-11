@@ -1,0 +1,36 @@
+# Experiment config: commercial/API baseline evaluation (inference-only, ADR 0005).
+#
+# OPTIONAL AND BUDGET-GATED. This baseline matches the comparison set used in
+# Alisoy (2025), for direct comparability. If API cost is a constraint, this
+# experiment can be skipped entirely without invalidating H1/H2 (see
+# docs/RESEARCH_SPEC.md, Section 2) — those hypotheses are already testable
+# via the GECToR and instruction-tuned LLM baselines.
+
+experiment_name: eval_api_baseline_turkish_fce
+l1_profile: configs/l1_profiles/turkish.yaml
+enabled: false   # explicitly opt-in; flip to true only when API budget is confirmed
+
+model:
+  provider: openai
+  model_name: "gpt-4o-mini"   # cheaper tier; confirm current pricing before enabling
+  role: inference_only_baseline
+  api_key_env_var: "OPENAI_API_KEY"   # never hardcode API keys; read from environment only
+
+prompting:
+  strategy: zero_shot
+  prompt_template: >
+    Correct the grammatical errors in the following sentence written by a
+    Turkish-speaking learner of English. Return only the corrected sentence.
+    Sentence: {source_text}
+
+cost_control:
+  max_requests: 15          # matches the ~15% held-out test split size
+  estimated_cost_usd_note: "Estimate and log actual cost before running on the full test set."
+
+evaluation:
+  test_split_source: "same split as finetune_t5.yaml (split_seed: 42)"
+  metrics: [errant_precision, errant_recall, errant_f0_5, bleu, chrf]
+  breakdown_by_category: true
+
+output:
+  results_file: "results/turkish_fce/baseline_comparison.csv"

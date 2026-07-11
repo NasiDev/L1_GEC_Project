@@ -1,0 +1,105 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "l1-gec"
+version = "0.1.0"
+description = "L1-transfer-aware grammatical error correction: a multi-architecture evaluation and targeted adaptation framework."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+    { name = "Nastaran Dadashrostami Sales", email = "nastaran.dadashrostamisales@gmail.com" }
+]
+keywords = ["nlp", "grammatical-error-correction", "gec", "l1-transfer", "learner-corpus"]
+
+# Abstract (loosely-bounded) runtime dependencies for the installable package.
+# requirements.txt pins exact versions for reproducible experiment runs (Docker/CI use
+# requirements.txt; `pip install -e .` uses this list). Rationale: docs/adr/0003.
+dependencies = [
+    "torch>=2.2.0",
+    "transformers>=4.40.0",
+    "datasets>=2.19.0",
+    "accelerate>=0.30.0",
+    "sentencepiece>=0.2.0",
+    "evaluate>=0.4.2",
+    "errant>=3.0.0",
+    "sacrebleu>=2.4.0",
+    "pandas>=2.2.0",
+    "numpy>=1.26.0",
+    "pyyaml>=6.0.1",
+    "matplotlib>=3.8.0",
+    "mlflow>=2.13.0",
+    "scipy>=1.13.0",
+    "scikit-learn>=1.4.0",
+    "tqdm>=4.66.0",
+    # spaCy's English pipeline, required by errant.load() (src/l1_gec/annotation/errant_wrapper.py).
+    # Declared as a direct-URL dependency (spaCy's own documented mechanism for
+    # reproducible model installs: https://spacy.io/usage/models#download-pip) rather
+    # than installed out-of-band via `python -m spacy download`. This is the actual
+    # fix for `uv sync` repeatedly removing it: `uv sync` performs "exact" syncing by
+    # default and removes any installed package not present in the lockfile. A model
+    # installed via `spacy download` (which just runs pip install under the hood) is
+    # invisible to uv's dependency graph, so uv correctly treated it as extraneous and
+    # removed it on every sync. Declaring it here means it's part of the resolved
+    # lockfile like any other dependency: uv sync will now install it AND keep it.
+    "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl",
+]
+
+[project.optional-dependencies]
+# Kept for pip-based workflows only: `pip install -e ".[dev]"`. NOT what uv
+# installs by default — see [dependency-groups] below, which is the actual
+# fix for the bug where `uv sync` silently dropped pytest/pytest-cov/coverage.
+dev = ["pytest>=8.2.0", "pytest-cov>=5.0.0", "coverage>=7.5.0", "ruff>=0.4.0", "black>=24.4.0", "mypy>=1.10.0"]
+
+# uv-native development dependencies (PEP 735). `uv sync` installs this
+# "dev" group automatically (it's special-cased by uv), with no --extra
+# flag required — unlike [project.optional-dependencies] above, which uv
+# only installs when explicitly requested via --extra/--all-extras. This
+# table is the actual fix for pytest/pytest-cov/coverage disappearing after
+# `uv sync`: they were only declared as an "extra," which uv correctly
+# does NOT install by default (extras are for end-users of the published
+# package, not contributors — see docs/adr/ note this doesn't warrant its
+# own ADR, as it's a packaging-metadata fix, not an architecture decision).
+[dependency-groups]
+dev = [
+    "pytest>=8.2.0",
+    "pytest-cov>=5.0.0",
+    "coverage>=7.5.0",
+    "ruff>=0.4.0",
+    "black>=24.4.0",
+    "mypy>=1.10.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.black]
+line-length = 100
+target-version = ["py310"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "C4", "SIM"]
+ignore = ["E501"]  # line length enforced by black, not ruff
+
+[tool.ruff.lint.isort]
+known-first-party = ["l1_gec"]
+
+[tool.mypy]
+python_version = "3.10"
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+disallow_untyped_defs = true
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+addopts = "-ra -q --cov=src/l1_gec --cov-report=term-missing"
+testpaths = ["tests"]

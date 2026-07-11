@@ -1,0 +1,60 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Environment / secrets
+.env
+*.env.local
+
+# Logs
+logs/
+*.log
+
+# Data — raw and processed data are never committed; provenance lives in data/README.md
+data/raw/
+data/processed/
+*.jsonl
+*.csv
+!results/**/*.csv  # aggregated result tables ARE committed, per docs/RESEARCH_SPEC.md
+
+# Model artifacts
+*.bin
+*.safetensors
+*.ckpt
+checkpoints/
+
+# Experiment tracking
+mlruns/
+wandb/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Local experiment outputs
+results/
+experiments/
+
+# Local MLflow database
+mlflow.db
