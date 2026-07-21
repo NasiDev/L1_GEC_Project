@@ -52,8 +52,9 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Local experiment outputs
-results/
+# Experiment outputs
+results/cache/
+results/predictions/
 experiments/
 
 # Local MLflow database

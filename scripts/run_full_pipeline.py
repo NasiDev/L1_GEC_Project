@@ -50,7 +50,12 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+import pickle
 from pathlib import Path
+import json
+
+PREDICTIONS_DIR = Path("results") / "predictions"
+PREDICTIONS_DIR.mkdir(parents=True, exist_ok=True)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
@@ -66,46 +71,107 @@ def section(title: str) -> None:
     print(f"\n{'=' * 70}\n{title}\n{'=' * 70}")
 
 
-def stage_load_and_split_data(args: argparse.Namespace) -> tuple[list, list, list]:
-    """Stage 1: load the real corpus and split it. Hard-fails the whole
-    pipeline if this doesn't work, since nothing downstream can proceed
-    without real data — this is the one stage that is NOT optional."""
+def stage_load_and_split_data(
+    args: argparse.Namespace,
+) -> tuple[list, list, list]:
+    """Stage 1: load the real corpus and split it."""
+
     section("STAGE 1/6: Load and split real Turkish-FCE data")
 
-    l1_profile = load_experiment_config("configs/l1_profiles/turkish.yaml")
-    loader = FCECorpusLoader(
-        source_path=args.data_path, l1_code=l1_profile["l1_code"], l1_name_in_corpus=args.l1_name
+    cache_dir = Path("results") / "cache"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+
+    cache_file = cache_dir / "train_val_test.pkl"
+
+    if cache_file.exists():
+        logger.info("Loading cached train/val/test split...")
+        with open(cache_file, "rb") as f:
+            return pickle.load(f)
+
+    l1_profile = load_experiment_config(
+        "configs/l1_profiles/turkish.yaml"
     )
+
+    loader = FCECorpusLoader(
+        source_path=args.data_path,
+        l1_code=l1_profile["l1_code"],
+        l1_name_in_corpus=args.l1_name,
+    )
+
     records = loader.load()
+
     if not records:
         raise RuntimeError(
-            f"Loaded zero records from '{args.data_path}' for L1={args.l1_name!r}. "
-            "Run `python -m l1_gec.data.fce_loader <a_real_file.xml>` to check the "
-            "corpus structure matches this project's parsing assumptions before "
-            "re-running this pipeline."
+            f"Loaded zero records from '{args.data_path}' "
+            f"for L1={args.l1_name!r}."
         )
+
     logger.info("Loaded %d real records.", len(records))
 
-    config = load_experiment_config("configs/experiment_configs/finetune_t5.yaml")
-    data_cfg = config["data"]
-    train, val, test = split_records(
-        records, data_cfg["train_split"], data_cfg["val_split"], data_cfg["test_split"],
-        seed=data_cfg["split_seed"], stratify_by=data_cfg.get("stratify_by"),
+    config = load_experiment_config(
+        "configs/experiment_configs/finetune_t5.yaml"
     )
-    logger.info("Split: train=%d, val=%d, test=%d", len(train), len(val), len(test))
+
+    data_cfg = config["data"]
+
+    train, val, test = split_records(
+        records,
+        data_cfg["train_split"],
+        data_cfg["val_split"],
+        data_cfg["test_split"],
+        seed=data_cfg["split_seed"],
+        stratify_by=data_cfg.get("stratify_by"),
+    )
+
+    with open(cache_file, "wb") as f:
+        pickle.dump((train, val, test), f)
+
+    logger.info(
+        "Cached train/val/test split."
+    )
+
+    logger.info(
+        "Split: train=%d, val=%d, test=%d",
+        len(train),
+        len(val),
+        len(test),
+    )
+
     return train, val, test
 
 
 def stage_annotate_gold(test_records: list) -> list:
     """Stage 2: ERRANT-annotate the gold references for the test split."""
+
     section("STAGE 2/6: ERRANT-annotate gold test-set references")
+
+    cache_dir = Path("results") / "cache"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+
+    cache_file = cache_dir / "gold_edits.pkl"
+
+    if cache_file.exists():
+        logger.info("Loading cached gold ERRANT annotations...")
+        with open(cache_file, "rb") as f:
+            return pickle.load(f)
+
     from l1_gec.annotation.errant_wrapper import annotate_pair, load_annotator
 
     annotator = load_annotator("en")
+
     gold_edits = [
-        annotate_pair(annotator, r.source_text, r.target_text) for r in test_records
+        annotate_pair(annotator, r.source_text, r.target_text)
+        for r in test_records
     ]
-    logger.info("Annotated %d gold references.", len(gold_edits))
+
+    with open(cache_file, "wb") as f:
+        pickle.dump(gold_edits, f)
+
+    logger.info(
+        "Annotated %d gold references and cached them.",
+        len(gold_edits),
+    )
+
     return gold_edits
 
 
@@ -128,7 +194,101 @@ def stage_run_baselines(
             logger.exception("GECToR baseline FAILED — skipping, other stages continue.")
     else:
         logger.info("GECToR skipped (--run-gector not passed).")
+    try:
+        from l1_gec.models.run_languagetool import run_languagetool_inference
 
+        cache_file = PREDICTIONS_DIR / "languagetool_baseline.json"
+
+        if cache_file.exists():
+            logger.info("Loading cached LanguageTool predictions...")
+
+            with open(cache_file, "r", encoding="utf-8") as f:
+                predictions["languagetool_baseline"] = json.load(f)
+
+        else:
+            predictions["languagetool_baseline"] = (
+                run_languagetool_inference(test_records)
+            )
+
+            logger.info(
+                "LanguageTool: produced %d predictions.",
+                len(predictions["languagetool_baseline"]),
+            )
+
+            with open(cache_file, "w", encoding="utf-8") as f:
+                json.dump(
+                    predictions["languagetool_baseline"],
+                    f,
+                    ensure_ascii=False,
+                    indent=2,
+                )
+
+    except Exception:
+        logger.exception(
+            "LanguageTool baseline FAILED — skipping, other stages continue."
+        )
+
+    try:
+        from pathlib import Path
+        from l1_gec.models.run_finetuned_t5 import (
+            run_finetuned_t5_inference,
+        )
+
+        experiment_root = Path("experiments")
+
+        experiment_dirs = sorted(
+            experiment_root.glob("finetune_t5_*"),
+            key=lambda p: p.stat().st_mtime,
+            reverse=True,
+        )
+
+        if experiment_dirs:
+
+            best_checkpoint = (
+                experiment_dirs[0]
+                / "checkpoints"
+                / "best"
+            )
+
+            cache_file = PREDICTIONS_DIR / "t5_base_finetuned.json"
+
+            if cache_file.exists():
+                logger.info("Loading cached T5 predictions...")
+
+                with open(cache_file, "r", encoding="utf-8") as f:
+                    predictions["t5_base_finetuned"] = json.load(f)
+
+            else:
+                predictions["t5_base_finetuned"] = (
+                    run_finetuned_t5_inference(
+                        test_records,
+                        model_checkpoint=best_checkpoint,
+                    )
+                )
+
+                logger.info(
+                    "Fine-tuned T5: produced %d predictions.",
+                    len(predictions["t5_base_finetuned"]),
+                )
+
+                with open(cache_file, "w", encoding="utf-8") as f:
+                    json.dump(
+                        predictions["t5_base_finetuned"],
+                        f,
+                        ensure_ascii=False,
+                        indent=2,
+                    )
+
+        else:
+            logger.warning(
+                "No fine-tuned checkpoint found. Skipping T5 evaluation."
+            )
+
+    except Exception:
+        logger.exception(
+            "Fine-tuned T5 inference FAILED — skipping."
+        )
+    
     if not args.skip_llm:
         try:
             from l1_gec.models.run_instruct_llm import run_instruct_llm_inference
@@ -179,19 +339,39 @@ def stage_evaluate(
 ) -> dict[str, dict]:
     """Stage 5: ERRANT-score every system that produced predictions."""
     section("STAGE 5/6: Evaluate all systems against gold")
-    from l1_gec.annotation.errant_wrapper import annotate_pair, load_annotator
     from l1_gec.evaluation.errant_metrics import compute_prf_per_category
+    from l1_gec.evaluation.bleu_chrf import compute_bleu_chrf
+    from l1_gec.annotation.errant_wrapper import annotate_pair, load_annotator
 
     annotator = load_annotator("en")
     sources = [r.source_text for r in test_records]
+    references = [r.target_text for r in test_records]
 
     all_category_scores: dict[str, dict] = {}
     for system_name, predictions in baseline_predictions.items():
+
         hyp_edits = [
-            annotate_pair(annotator, src, pred) for src, pred in zip(sources, predictions)
+            annotate_pair(annotator, src, pred)
+            for src, pred in zip(sources, predictions)
         ]
-        all_category_scores[system_name] = compute_prf_per_category(hyp_edits, gold_edits)
-        logger.info("Scored %s.", system_name)
+
+        category_scores = compute_prf_per_category(
+            hyp_edits,
+            gold_edits,
+        )
+
+        fluency = compute_bleu_chrf(
+            predictions,
+            references,
+        )
+
+        logger.info(
+            "%s -> BLEU=%.2f | ChrF=%.2f",
+            system_name,
+            fluency.bleu,
+            fluency.chrf,
+        )
+        all_category_scores[system_name] = category_scores
 
     return all_category_scores
 
@@ -203,6 +383,11 @@ def stage_generate_report_artifacts(
     section("STAGE 6/6: Generate report artifacts (CSV + Markdown)")
     from l1_gec.evaluation.error_breakdown import write_comparison_table_csv
     from l1_gec.reporting.report_generator import render_comparison_table_markdown
+
+    print("\nDEBUG")
+    print(type(all_category_scores))
+    print(all_category_scores.keys() if all_category_scores else all_category_scores)
+    print()
 
     if not all_category_scores:
         logger.warning(
@@ -262,15 +447,46 @@ def main() -> int:
 
     try:
         train, val, test = stage_load_and_split_data(args)
-        gold_edits = stage_annotate_gold(test)
-        baseline_predictions = stage_run_baselines(args, test)
-        stage_finetune(args)
-        all_category_scores = stage_evaluate(test, gold_edits, baseline_predictions)
-        stage_generate_report_artifacts(all_category_scores)
-    except Exception:
-        logger.exception("Pipeline stopped due to an unhandled error in a required stage.")
-        return 1
 
+        gold_edits = stage_annotate_gold(test)
+
+        baseline_predictions = stage_run_baselines(args, test)
+
+        experiment_root = Path("experiments")
+
+        experiment_dirs = sorted(
+            experiment_root.glob("finetune_t5_*"),
+            key=lambda p: p.stat().st_mtime,
+            reverse=True,
+        )
+
+        if experiment_dirs:
+            logger.info(
+                "Using existing fine-tuned model: %s",
+                experiment_dirs[0],
+            )
+        else:
+            logger.info(
+                "No fine-tuned model found. Starting training..."
+            )
+            stage_finetune(args)
+
+        all_category_scores = stage_evaluate(
+            test,
+            gold_edits,
+            baseline_predictions,
+        )
+
+        stage_generate_report_artifacts(
+            all_category_scores,
+        )
+
+    except Exception:
+        logger.exception(
+            "Pipeline stopped due to an unhandled error in a required stage."
+        )
+        return 1
+    
     section("PIPELINE COMPLETE")
     return 0
 

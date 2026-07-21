@@ -294,6 +294,19 @@ def run_training(config_path: Path | str, data_path: Path | str, l1_name_in_corp
 
     train_dataset = tokenize_records(train_records, tokenizer, task_prefix)
     val_dataset = tokenize_records(val_records, tokenizer, task_prefix)
+
+    # ============================================================
+    # QUICK TRAINING MODE (CPU development)
+    # ============================================================
+    train_dataset = train_dataset.select(range(min(1000, len(train_dataset))))
+    val_dataset = val_dataset.select(range(min(200, len(val_dataset))))
+
+    logger.info(
+         "Quick mode dataset: train=%d val=%d",
+         len(train_dataset),
+         len(val_dataset),
+)
+
     test_dataset = tokenize_records(test_records, tokenizer, task_prefix)
 
     training_args = build_training_arguments(config, experiment_dir)

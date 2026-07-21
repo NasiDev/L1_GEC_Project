@@ -238,17 +238,26 @@ class FCECorpusLoader(BaseLearnerCorpusLoader):
             return []
 
         root = tree.getroot()
-        learner_elem = root.find(f".//{_LEARNER_TAG}")
-        if learner_elem is None or _L1_ATTRIBUTE not in learner_elem.attrib:
+        learner_elements = [
+          elem for elem in root.iter(_LEARNER_TAG)
+         if _L1_ATTRIBUTE in elem.attrib
+]
+
+        if not learner_elements:
             raise FCEXMLStructureError(
                 f"No <{_LEARNER_TAG} {_L1_ATTRIBUTE}=\"...\"> element found in "
                 f"'{xml_path}'. Run inspect_xml_structure() on this file to check "
                 "the actual tag/attribute names against this loader's assumptions."
-            )
+        )
 
-        learner_l1 = learner_elem.attrib[_L1_ATTRIBUTE]
-        if learner_l1.strip().lower() != self.l1_name_in_corpus.strip().lower():
-            return []  # Not the requested L1 — not an error, just not a match.
+        matching_learners = [
+             elem for elem in learner_elements
+             if elem.attrib[_L1_ATTRIBUTE].strip().lower()
+             == self.l1_name_in_corpus.strip().lower()
+]
+
+        if not matching_learners:
+             return []  # This XML file contains no learner with the requested L1.
 
         unknown_count = sum(1 for _ in root.iter(_UNKNOWN_TAG))
         if unknown_count:
