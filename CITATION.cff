@@ -2,17 +2,20 @@ cff-version: 1.2.0
 message: "If you reference this work, please cite it as below."
 title: "l1-gec: L1-Transfer-Aware Grammatical Error Correction"
 authors:
-  - family-names: "Dadashrostami Sales"
+  - family-names: "Dadashrostamisales"
     given-names: "Nastaran"
     email: "nastaran.dadashrostamisales@gmail.com"
-date-released: 2026-07-04
-version: "0.1.0"
+date-released: 2026-07-21
+version: "1.0.0"
 license: MIT
-repository-code: "https://github.com/<your-username>/l1-gec"  # update once pushed
-type: software
+repository-code: "https://github.com/NasiDev/L1_GEC_Project"
 abstract: >
-  A research prototype evaluating L1-transfer-sensitive grammatical error
-  correction for underrepresented learner populations, implemented for
-  Turkish-L1 English learners using the FCE Public Corpus, and architected
-  for extension to additional L1 populations (Persian, Azerbaijani).
-  Unpublished research prototype as of the version above.
+  A multi-architecture evaluation framework for L1-transfer-sensitive grammatical
+  error correction, applied to Turkish-L1 English learners using the FCE Public
+  Corpus. Version 1.0.0 reflects a completed evaluation run: a fine-tuned T5-base
+  model and a LanguageTool baseline were evaluated on the held-out Turkish-FCE test
+  split, with ERRANT-based per-category Precision/Recall/F0.5 and BLEU/ChrF fluency
+  metrics reported as real experimental results. The framework is architected for
+  extension to additional GEC baselines and additional underrepresented L1
+  populations (Persian, Azerbaijani).
+

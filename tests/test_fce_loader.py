@@ -6,6 +6,16 @@ research-use license (see data/README.md). If the real corpus's XML
 structure differs from these fixtures, `inspect_xml_structure()` (tested
 below against the same fixtures) is the tool to re-verify assumptions —
 see the module docstring in fce_loader.py.
+
+Schema note: these fixtures use the CONFIRMED real schema documented in
+fce_loader.py's module docstring — <train>/<script>/<learner l1="...">/
+<answer*>/<text>/<e><i>...</i><c>...</c></e> — not the earlier, incorrect
+<language>/<NS> assumption. `l1_name_in_corpus` below is therefore a short
+code ("tur"), not a full language name ("Turkish") — per the loader's
+current documented semantics, the only such short code actually confirmed
+against a real corpus file so far is "ca" (Catalan); "tur" here is an
+arbitrary choice for these synthetic fixtures only, not a confirmed real
+value for Turkish.
 """
 
 from __future__ import annotations
@@ -26,8 +36,9 @@ FIXTURES_DIR = Path(__file__).parent / "fixtures"
 class TestInspectXMLStructure:
     def test_reports_expected_tags_for_valid_fixture(self) -> None:
         result = inspect_xml_structure(FIXTURES_DIR / "synthetic_fce_turkish.xml")
-        assert "language" in result
-        assert "NS" in result
+        assert "learner" in result
+        assert "text" in result
+        assert "e" in result
         assert "i" in result
         assert "c" in result
 
@@ -37,7 +48,7 @@ class TestFCECorpusLoaderSingleFile:
         loader = FCECorpusLoader(
             source_path=FIXTURES_DIR / "synthetic_fce_turkish.xml",
             l1_code="tur",
-            l1_name_in_corpus="Turkish",
+            l1_name_in_corpus="tur",
         )
         records = loader.load()
 
@@ -48,7 +59,7 @@ class TestFCECorpusLoaderSingleFile:
         loader = FCECorpusLoader(
             source_path=FIXTURES_DIR / "synthetic_fce_turkish.xml",
             l1_code="tur",
-            l1_name_in_corpus="Turkish",
+            l1_name_in_corpus="tur",
         )
         records = loader.load()
         combined_source = " ".join(r.source_text for r in records)
@@ -60,7 +71,7 @@ class TestFCECorpusLoaderSingleFile:
         loader = FCECorpusLoader(
             source_path=FIXTURES_DIR / "synthetic_fce_turkish.xml",
             l1_code="tur",
-            l1_name_in_corpus="Turkish",
+            l1_name_in_corpus="tur",
         )
         records = loader.load()
         combined_target = " ".join(r.target_text for r in records)
@@ -72,7 +83,7 @@ class TestFCECorpusLoaderSingleFile:
         loader = FCECorpusLoader(
             source_path=FIXTURES_DIR / "synthetic_fce_turkish.xml",
             l1_code="tur",
-            l1_name_in_corpus="Turkish",
+            l1_name_in_corpus="tur",
         )
         records = loader.load()
         unchanged = [r for r in records if r.is_unchanged]
@@ -85,7 +96,7 @@ class TestFCECorpusLoaderSingleFile:
         loader = FCECorpusLoader(
             source_path=FIXTURES_DIR / "synthetic_fce_french.xml",
             l1_code="tur",
-            l1_name_in_corpus="Turkish",
+            l1_name_in_corpus="tur",
         )
         assert loader.load() == []
 
@@ -93,7 +104,7 @@ class TestFCECorpusLoaderSingleFile:
         loader = FCECorpusLoader(
             source_path=FIXTURES_DIR / "synthetic_fce_missing_language.xml",
             l1_code="tur",
-            l1_name_in_corpus="Turkish",
+            l1_name_in_corpus="tur",
         )
         with pytest.raises(FCEXMLStructureError):
             loader.load()
@@ -104,7 +115,7 @@ class TestFCECorpusLoaderSingleFile:
         loader = FCECorpusLoader(
             source_path=FIXTURES_DIR / "synthetic_fce_malformed.xml",
             l1_code="tur",
-            l1_name_in_corpus="Turkish",
+            l1_name_in_corpus="tur",
         )
         assert loader.load() == []
 
@@ -112,7 +123,7 @@ class TestFCECorpusLoaderSingleFile:
         loader = FCECorpusLoader(
             source_path=FIXTURES_DIR / "does_not_exist.xml",
             l1_code="tur",
-            l1_name_in_corpus="Turkish",
+            l1_name_in_corpus="tur",
         )
         with pytest.raises(FileNotFoundError):
             loader.load()
@@ -123,7 +134,7 @@ class TestFCECorpusLoaderDirectory:
         loader = FCECorpusLoader(
             source_path=FIXTURES_DIR,
             l1_code="tur",
-            l1_name_in_corpus="Turkish",
+            l1_name_in_corpus="tur",
         )
         records = loader.load()
 
@@ -137,7 +148,7 @@ class TestChecksumValidation:
         loader = FCECorpusLoader(
             source_path=FIXTURES_DIR / "synthetic_fce_turkish.xml",
             l1_code="tur",
-            l1_name_in_corpus="Turkish",
+            l1_name_in_corpus="tur",
         )
         import hashlib
 
@@ -151,6 +162,6 @@ class TestChecksumValidation:
         loader = FCECorpusLoader(
             source_path=FIXTURES_DIR / "synthetic_fce_turkish.xml",
             l1_code="tur",
-            l1_name_in_corpus="Turkish",
+            l1_name_in_corpus="tur",
         )
         assert loader.validate_checksum("0" * 64) is False

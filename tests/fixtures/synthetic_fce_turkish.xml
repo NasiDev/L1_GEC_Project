@@ -1,22 +1,44 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  SYNTHETIC TEST FIXTURE — NOT REAL FCE CORPUS DATA.
-  This file is hand-constructed to match the documented CLC/FCE error-coding
-  XML structure (Nicholls, 2003) for unit-testing fce_loader.py only. The
-  real, licensed FCE Public Corpus cannot be redistributed in this
-  repository (see data/README.md, ADR 0002). This fixture must be updated
-  if inspect_xml_structure() reveals the real corpus differs structurally.
+Synthetic fixture matching the REAL FCE schema confirmed in
+src/l1_gec/data/fce_loader.py's module docstring (not the earlier, wrong
+language/NS assumption). Structure used here:
+
+  train
+    script
+      learner with l1="tur" attribute (l1 is an ATTRIBUTE, not a tag's
+        text; "tur" is an arbitrary short code chosen only for this
+        synthetic fixture, NOT a confirmed real corpus value; the module
+        docstring states only "ca" for Catalan has been confirmed against
+        a real corpus file so far)
+      eval, results
+    answer1
+      text containing e/i/c error annotation (a real edit)
+    answer2
+      text with no e tags (an unchanged sentence)
+
+parse_single_document() only walks text elements found INSIDE
+answer-prefixed elements (answer_elem.iter("text")), not any text element
+that might sit directly under script, so records are built from the
+answer1/answer2 blocks below.
 -->
-<coded_answer>
-  <head>
-    <candidate number="9999"/>
-    <language>Turkish</language>
-    <score>32</score>
-  </head>
+<train>
+  <script>
+    <learner l1="tur" age="22" sex="f"/>
+    <eval>
+      <results>
+        <exam score="28"/>
+      </results>
+    </eval>
+  </script>
   <answer1>
-    <p>I <NS type="RV"><i>am go</i><c>am going</c></NS> to school every day. She <NS type="MD"><i></i><c>the</c></NS> book is on <NS type="RP"><i>the</i><c>a</c></NS> table.</p>
+    <text>
+      <p>I <e type="TV"><i>am go</i><c>am going</c></e> to school every day.</p>
+    </text>
   </answer1>
   <answer2>
-    <p>This sentence has no errors at all.</p>
+    <text>
+      <p>This sentence has no errors at all.</p>
+    </text>
   </answer2>
-</coded_answer>
+</train>

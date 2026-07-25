@@ -1,25 +1,37 @@
 # Changelog
 
-## v0.8.0-blocked — Step 8: Full Pipeline Execution (blocked, not started)
+## v1.0.0 — 2026-07-21
 
-Step 8 requires actually running experiments. Two blockers, both real, checked rather
-than assumed: (1) the real Turkish-FCE corpus has never been downloaded by either of us
-in this entire project — every prior test used synthetic fixtures specifically because
-the real corpus is license-restricted; (2) this development sandbox has no
-compute/network access, as has been true since Step 4.
+### Final research milestone — full pipeline executed on real data
 
-**New:** `scripts/run_full_pipeline.py` — orchestrates every already-verified component
-(Steps 2–7) into one runnable pipeline (load → annotate → baselines → fine-tune →
-evaluate → report artifacts), with each baseline independently skippable/failable. This
-script computes nothing itself and has never been run end-to-end — its orchestration
-logic is new and unverified until executed against real data.
+`scripts/run_full_pipeline.py` was run end-to-end against the real Turkish-L1 subset
+of the FCE Public Corpus, completing Step 8.
 
-**docs/report.md's Results section is unchanged** — still an honest placeholder, per this
-project's standard: no metric, table, CI, or discussion point is added without a real
-number behind it.
+**Executed and evaluated:**
+- Fine-tuned T5-base, trained on the real Turkish-FCE corpus, evaluated on the
+  held-out test split.
+- LanguageTool baseline, evaluated on the same held-out test split.
+- ERRANT-based Precision/Recall/F0.5, computed per error category, for both systems.
+- BLEU and ChrF fluency metrics, computed for both systems. All of the above are real
+  experimental results, not placeholders or projected values.
 
-**Next action:** download the real corpus (`data/README.md`), then run
-`python scripts/run_full_pipeline.py --data-path <corpus path>` and report back.
+**Artifacts generated from this run:**
+- `results/turkish_fce/baseline_comparison.csv` — the per-category ERRANT comparison
+  table.
+- `docs/report.docx` — Results section (Section 6) populated with the real metrics
+  above.
+- `logs/l1_gec.log` — full run log, including the BLEU/ChrF computation lines.
+
+**Not executed in this run — remain optional, not run yet:**
+- GECToR baseline.
+- Instruction-tuned LLM baseline (`--skip-llm` was passed for this run).
+- Commercial API baseline (not enabled; optional and budget-gated by design).
+- Bootstrap significance analysis (`bootstrap_significance.py` is implemented and
+  unit-tested from Step 6, but was not invoked against these real results).
+
+**Docs synchronized with this run:** `IMPLEMENTATION_STATUS.md` and `README.md` now
+reflect Step 8 as executed, with the same scope noted above (LanguageTool and T5 run;
+GECToR/LLM/API baseline and bootstrap significance still open).
 
 ---
 

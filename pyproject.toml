@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "l1-gec"
-version = "0.1.0"
+version = "1.0.0"
 description = "L1-transfer-aware grammatical error correction: a multi-architecture evaluation and targeted adaptation framework."
 readme = "README.md"
 requires-python = ">=3.10"

@@ -1,8 +1,8 @@
 # Quantifying L1-Transfer Error Patterns in Turkish-English Interlanguage: A Multi-Architecture Evaluation and Targeted Adaptation Study
 
-**Author:** Nastaran Dadashrostami Sales
+**Author:** Nastaran Dadashrostamisales
 **Status:** ARCHITECTURE FROZEN (v2.1) — this document is the final design. Further work proceeds under the Implementation Plan (Section 13) rather than further redesign.
-**Target audience:** NLP-focused AI/ML research groups (e.g., KAIST AI School, SNU, POSTECH GSAI)
+**Target audience:** NLP-focused AI/ML research groups (e.g., KAIST AI School,UNIST, SNU, POSTECH GSAI)
 
 ---
 
@@ -196,3 +196,31 @@ Reserved for slippage, department conversation about thesis adoption, or (if tim
 
 ### Tracking discipline
 One GitHub Issue per week's task list, closed only when its "definition of done" is met; one PR per week merged to `main`. This gives you a clean, verifiable commit history — itself a credibility signal for professors who check GitHub activity, since a realistic, steadily-built history reads as more genuine than a single large commit dump.
+
+---
+
+## Addendum (Execution Status – 2026-07-21)
+
+**This addendum documents implementation status only.** It does not rewrite the
+hypotheses (Section 2), change the methodology (Sections 3–4), or modify the
+experimental design (Section 3) described above. Sections 1–13 remain the frozen v2.1
+architecture, unedited. Nothing in this addendum replaces or edits the Model Stack
+table in Section 5 — GECToR remains listed there exactly as originally specified.
+
+**The planned experiment has now been executed.** As of 2026-07-21, the pipeline
+described in Sections 6–7 was run end-to-end against the real Turkish-L1 subset of the
+FCE Public Corpus, using the same data pipeline, error taxonomy, and evaluation metrics
+(ERRANT-based Precision/Recall/F0.5, BLEU/ChrF) defined in Sections 3–5 above. The
+implementation follows the original design in that respect: the corpus, the error
+categories, the metrics, and the fine-tuning procedure for Condition 1 (T5-base) all
+match what is specified above.
+
+**Systems evaluated in this execution:**
+- LanguageTool baseline
+- Fine-tuned T5 model (Condition 1, as specified in Section 5)
+
+**Outside the scope of this execution:** GECToR (Condition 2 as listed in Section 5),
+the instruction-tuned LLM baseline (Condition 3), and the commercial API baseline
+(Condition 4) were not part of this execution and remain outside what has actually been
+run. Their presence in Section 5's Model Stack table is unchanged and unaffected by this
+addendum.

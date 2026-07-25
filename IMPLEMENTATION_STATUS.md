@@ -1,5 +1,73 @@
 # Implementation Status
 
+**Current phase:** Step 8 — Full Pipeline Execution — ✅ **COMPLETE** (executed 2026-07-21,
+commit `5df1352` — "Complete Step 8 evaluation pipeline and baseline caching").
+
+## Step 8 Summary (this update — supersedes the "BLOCKED" entry immediately below)
+
+**Why this update exists:** this file was not edited in the same commit as the actual
+Step 8 run, so the "BLOCKED, not started" entry below was left stale. It was accurate
+on 2026-07-11 (the last time this file was touched) but not after 2026-07-21, when the
+pipeline was actually executed. That entry is preserved unedited below, as project
+history, per this project's standing practice of never deleting prior status entries —
+only this new entry is added on top.
+
+**What was run:** the real Turkish-FCE corpus was obtained and
+`scripts/run_full_pipeline.py` was executed end-to-end against it (not a synthetic
+fixture). Verified against three independent, mutually consistent artifacts on disk,
+all timestamped 2026-07-21:
+
+- `results/turkish_fce/baseline_comparison.csv` — per-category ERRANT
+  Precision/Recall/F0.5 for every system that produced predictions.
+- `logs/l1_gec.log` — full run log, including the BLEU/ChrF lines
+  (`l1_gec.evaluation.bleu_chrf`) not written to any CSV.
+- `experiments/finetune_t5_turkish_fce_20260715T191550Z/checkpoints/best/` — the
+  actual fine-tuned T5 checkpoint (`model.safetensors`, ~242MB) used to produce the
+  T5 predictions, trained 2026-07-15.
+
+**Systems evaluated against the held-out test split (3,064 sentences):**
+
+- **LanguageTool baseline** — predictions cached at
+  `results/predictions/languagetool_baseline.json`. Overall: BLEU=76.54, ChrF=87.91
+  (`logs/l1_gec.log`, `bleu_chrf.py:63`).
+- **Fine-tuned T5-base** — predictions cached at
+  `results/predictions/t5_base_finetuned.json`, produced from the checkpoint above.
+  Overall: BLEU=66.19, ChrF=78.09 (same log source).
+
+Both figures were independently reproduced three separate times across the 2026-07-20
+and 2026-07-21 runs recorded in the log, with identical values each time.
+
+**Skipped, as explicitly documented in `docs/report.md` Section 6:**
+
+- GECToR baseline — `--run-gector` not passed to `run_full_pipeline.py`.
+- Instruction-tuned LLM baseline — `--skip-llm` passed (hardware constraints).
+- Commercial API baseline — `--run-api` not passed (avoids incurring cost).
+
+**Results artifact:** `results/turkish_fce/baseline_comparison.csv`, generated
+2026-07-21 22:58, rendered into `docs/report.md` Section 6 via
+`render_comparison_table_markdown`. Every number in that section was cross-checked
+against this CSV and the log file, row by row — no value was rounded, edited, or
+otherwise altered in transcription.
+
+**Reproducibility caches used:** `results/cache/train_val_test.pkl`,
+`results/cache/gold_edits.pkl` — both let re-runs skip re-loading/re-annotating the
+full corpus.
+
+**Explicitly NOT done in this run**, per `docs/report.md` Section 6 and Section 7:
+bootstrap significance testing (`bootstrap_significance.py` is implemented and unit-
+tested per Step 6, but was not invoked on the real results) and the multilingual
+robustness/control comparison against a non-Turkish L1 subset. These remain open,
+not silently dropped — see the Discussion and Limitations sections of `docs/report.md`.
+
+**Known gap identified during this review:** BLEU/ChrF values currently exist only as
+log lines in `logs/l1_gec.log`, not in any structured output file. Recommended
+follow-up (not yet done): extend `stage_evaluate` / `stage_generate_report_artifacts`
+in `scripts/run_full_pipeline.py` to also write these to
+`results/turkish_fce/fluency_scores.csv`, so future verification doesn't require
+grepping a multi-megabyte log file.
+
+---
+
 **Current phase:** Step 8 — Full Pipeline Execution — **BLOCKED, not started.**
 
 ## Why Step 8 Is Blocked (explained plainly, per your rule 7)

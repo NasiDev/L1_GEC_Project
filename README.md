@@ -2,13 +2,13 @@
 
 ### L1-Transfer-Aware Grammatical Error Correction — A Multi-Architecture Research Framework
 
-[![CI](https://github.com/<owner>/l1-gec/actions/workflows/ci.yml/badge.svg)](https://github.com/<owner>/l1-gec/actions/workflows/ci.yml)
+[![CI](https://github.com/NasiDev/L1_GEC_Project/actions/workflows/ci.yml/badge.svg)](https://github.com/NasiDev/L1_GEC_Project/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
 [![Status: Step 7 of 8 complete (Steps 1-4 confirmed on real hardware)](https://img.shields.io/badge/status-Step%207%2F8%20complete-brightgreen.svg)](IMPLEMENTATION_STATUS.md)
 
-> **Note on badges:** the CI badge above will render correctly once this repository is pushed to GitHub under `<owner>/l1-gec` — replace `<owner>` with the actual GitHub username/organization. It is left as a placeholder here rather than pointing at a URL that doesn't exist yet, since a badge claiming a passing build with no corresponding repository would be misleading.
+> **Note on badges:** the CI badge above will render correctly once this repository is pushed to GitHub under `NasiDev/L1_GEC_Project` . It is left as a placeholder here rather than pointing at a URL that doesn't exist yet, since a badge claiming a passing build with no corresponding repository would be misleading.
 
 ---
 
@@ -174,7 +174,7 @@ l1-gec/
 ### Option A — Local virtual environment (pip)
 
 ```bash
-git clone https://github.com/<owner>/l1-gec.git && cd l1-gec
+git clone https://github.com/NasiDev/L1_GEC_Project.git && cd L1_GEC_Project
 python -m venv .venv && source .venv/bin/activate
 make setup
 ```
@@ -182,7 +182,7 @@ make setup
 ### Option A2 — Local virtual environment (uv)
 
 ```bash
-git clone https://github.com/<owner>/l1-gec.git && cd l1-gec
+git clone https://github.com/NasiDev/L1_GEC_Project.git && cd L1_GEC_Project
 uv sync
 ```
 
@@ -311,11 +311,11 @@ If referencing this work before formal publication:
 
 ```bibtex
 @misc{dadashrostamisales2026l1gec,
-  author = {Dadashrostami Sales, Nastaran},
+  author = {Dadashrostamisales, Nastaran},
   title  = {l1-gec: L1-Transfer-Aware Grammatical Error Correction for Underrepresented Learner Populations},
   year   = {2026},
   note   = {Unpublished research prototype},
-  howpublished = {\url{https://github.com/<owner>/l1-gec}}
+  howpublished = {\url{https://github.com/NasiDev/L1_GEC_Project}}
 }
 ```
 

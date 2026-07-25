@@ -1,11 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- SYNTHETIC TEST FIXTURE — NOT REAL FCE CORPUS DATA. Deliberately missing <language> to test schema-mismatch detection. -->
-<coded_answer>
-  <head>
-    <candidate number="7777"/>
-    <score>30</score>
-  </head>
+<!--
+Deliberately contains NO learner element anywhere in the tree, so
+root.iter("learner") in _parse_single_document() finds nothing and
+FCEXMLStructureError is raised, per fce_loader.py's documented behavior.
+-->
+<train>
+  <script>
+    <eval>
+      <results>
+        <exam score="25"/>
+      </results>
+    </eval>
+  </script>
   <answer1>
-    <p>This document has no language tag.</p>
+    <text>
+      <p>This document is missing the learner element entirely.</p>
+    </text>
   </answer1>
-</coded_answer>
+</train>

@@ -1,12 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- SYNTHETIC TEST FIXTURE — NOT REAL FCE CORPUS DATA. See synthetic_fce_turkish.xml. -->
-<coded_answer>
-  <head>
-    <candidate number="8888"/>
-    <language>French</language>
-    <score>28</score>
-  </head>
+<!--
+Same schema as synthetic_fce_turkish.xml, but learner l1="fre" so it does
+NOT match l1_name_in_corpus="tur" in the loader tests. The distinctive
+"filtered out" phrase below exists specifically so
+test_loads_only_matching_language_across_multiple_files can assert this
+document's content never leaks into the Turkish-filtered results.
+-->
+<train>
+  <script>
+    <learner l1="fre" age="19" sex="m"/>
+    <eval>
+      <results>
+        <exam score="30"/>
+      </results>
+    </eval>
+  </script>
   <answer1>
-    <p>This document should be filtered out when loading for Turkish.</p>
+    <text>
+      <p>This French learner's sentence should be filtered out entirely.</p>
+    </text>
   </answer1>
-</coded_answer>
+</train>

@@ -1,3 +1,5 @@
+Implementation note (2026-07-21): The research design remains unchanged. The first experimental execution reported in this repository evaluates the fine-tuned T5 system against LanguageTool. Planned GECToR, instruction-tuned LLM, and commercial API baselines remain future work and are documented in IMPLEMENTATION_STATUS.md.
+
 # Related Work
 
 Status: core citations incorporated into `errant_wrapper.py` docstrings and
@@ -20,10 +22,9 @@ still to be expanded per the original Week 2 plan.
   — Grammatical Error Correction: Tag, Not Rewrite.* Proceedings of the BEA Workshop 2020.
   — The GEC-specific edit-tagging architecture used as one baseline.
 
-## To be added during Step 2
+## Future work
 
 - Broader survey of L1-transfer error typology for Turkish learners of English
   (second-language acquisition literature).
-- Survey of instruction-tuned LLM performance on GEC benchmarks (for justifying the
-  choice of candidate LLM checkpoints in `configs/experiment_configs/eval_llm.yaml`).
+- - The instruction-tuned LLM pipeline was smoke-tested (checkpoint loading verified), but no inference or benchmark evaluation was performed. Consequently, it was intentionally excluded from the experimental comparison reported in the paper.
 - BEA-2019 shared task overview paper, for methodological comparison.
