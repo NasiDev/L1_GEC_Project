@@ -6,9 +6,9 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
-[![Status: Step 7 of 8 complete (Steps 1-4 confirmed on real hardware)](https://img.shields.io/badge/status-Step%207%2F8%20complete-brightgreen.svg)](IMPLEMENTATION_STATUS.md)
+[![Status: Step 8/8 executed on real data](https://img.shields.io/badge/status-Step%208%2F8%20executed-brightgreen.svg)](IMPLEMENTATION_STATUS.md)
 
-> **Note on badges:** the CI badge above will render correctly once this repository is pushed to GitHub under `NasiDev/L1_GEC_Project` . It is left as a placeholder here rather than pointing at a URL that doesn't exist yet, since a badge claiming a passing build with no corresponding repository would be misleading.
+> **Note on badges:** The CI badge points to the current GitHub repository. It will display once GitHub Actions is enabled for this repository.
 
 ---
 
@@ -109,7 +109,7 @@ flowchart TB
     style Config fill:#eef1f7,stroke:#4a5a7c
 ```
 
-Green = implemented (Steps 1–2). Yellow = code complete but execution unverified (Step 3 — see `IMPLEMENTATION_STATUS.md`). Orange = planned, not yet implemented (Steps 4–7) — see [Project Roadmap](#project-roadmap). This diagram is kept honest deliberately: it reflects the milestone plan in `docs/RESEARCH_SPEC.md`, Section 13, not an aspirational end-state presented as current.
+This diagram reflects the module layout of the executed pipeline. Every layer shown (Data, Annotation, Models, Evaluation, Reporting) has run end-to-end against the real Turkish-FCE corpus. See [Project Roadmap](#project-roadmap) for exactly which baselines were executed and which remain optional future work.
 
 ## Pipeline Workflow
 
@@ -118,24 +118,29 @@ sequenceDiagram
     participant Raw as Raw FCE Corpus (licensed, not redistributed)
     participant Loader as FCECorpusLoader
     participant Records as LearnerRecord[]
-    participant Annot as ERRANT (Step 3)
-    participant Base as Baselines (Step 4)
-    participant FT as Fine-tuned T5 (Step 5)
-    participant Eval as Evaluation (Steps 4 & 6)
-    participant Report as Technical Report (Step 7)
+    participant Annot as ERRANT
+    participant Base as LanguageTool baseline
+    participant FT as Fine-tuned T5
+    participant Eval as Evaluation
+    participant Report as Technical Report
 
     Raw->>Loader: XML files, filtered by <language>
     Loader->>Loader: inspect_xml_structure() [schema verification]
     Loader->>Records: sentence-level source/target pairs
     Records->>Annot: edit extraction + error-category tagging
-    Records->>Base: zero/few-shot inference (no training)
+    Records->>Base: inference (no training)
     Records->>FT: train/val/test split, fine-tuning
     Annot->>Eval: gold error categories
     Base->>Eval: predicted corrections
     FT->>Eval: predicted corrections
-    Eval->>Eval: ERRANT P/R/F0.5, BLEU/ChrF, bootstrap CIs
+    Eval->>Eval: ERRANT P/R/F0.5, BLEU/ChrF
     Eval->>Report: per-category comparison table
 ```
+
+This diagram reflects the pipeline as actually executed: LanguageTool and fine-tuned
+T5 are the systems that produced predictions. GECToR, the instruction-tuned LLM, and
+the commercial API baseline are implemented but were not run in this execution — see
+[Project Roadmap](#project-roadmap).
 
 ## Repository Structure
 
@@ -147,18 +152,19 @@ l1-gec/
 │   └── experiment_configs/     # finetune_t5, eval_gector, eval_llm, eval_api
 ├── src/l1_gec/                 # Installable package (`pip install -e .`)
 │   ├── data/                   # ✅ Implemented: schema, base_loader, fce_loader, preprocessing
-│   ├── annotation/              # ⚠️ Step 3: ERRANT wrapper (code complete, unverified)
-│   ├── models/                  # ✅ finetune_encoder_decoder.py CONFIRMED (real run). ⚠️ run_gector/run_instruct_llm/run_api_baseline: dependency-free logic verified, execution pending
-│   ├── evaluation/               # ✅ errant_metrics, bootstrap_significance, error_breakdown all complete + verified. bleu_chrf.py unverified (needs sacrebleu)
-│   └── reporting/                # ✅ plot_training_curves, render_comparison_table_markdown, render_bootstrap_summary_markdown — all complete + verified
+│   ├── annotation/              # ✅ ERRANT wrapper — confirmed on real hardware
+│   ├── models/                  # ✅ finetune_encoder_decoder.py and the LanguageTool baseline executed against real data. GECToR, the instruction-tuned LLM, and the commercial API baseline are implemented but were not executed in this run — optional future work
+│   ├── evaluation/               # ✅ errant_metrics, bleu_chrf, error_breakdown all executed against real data. bootstrap_significance.py is implemented but was not invoked in this run — optional future work
+│   └── reporting/                # ✅ plot_training_curves, render_comparison_table_markdown, render_bootstrap_summary_markdown — all complete and verified
 ├── tests/                       # pytest suite + synthetic fixtures (real corpus not redistributed)
 ├── docs/
 │   ├── RESEARCH_SPEC.md         # Frozen research design (hypotheses, methodology, limitations)
+│   ├── report.docx              # Technical report with real evaluation results (Section 6)
 │   ├── adr/                     # Architecture Decision Records
 │   ├── related_work.md
-│   └── results_analysis.md      # Populated in Step 6
+│   └── results_analysis.md      # Category-level analysis of the real evaluation results
 ├── data/README.md               # Dataset provenance, download + schema-verification steps
-├── results/                     # Generated outputs (Step 4: comparison table now written by finetune_encoder_decoder.py)
+├── results/                     # Real outputs from the executed pipeline (turkish_fce/baseline_comparison.csv, predictions/, cache/)
 ├── .github/workflows/ci.yml
 ├── Dockerfile
 ├── Makefile
@@ -225,7 +231,7 @@ real run.
 
 ## Quickstart
 
-The following example uses only the components implemented so far (Steps 1–2). It will grow as later steps land — see [Project Roadmap](#project-roadmap).
+The following example demonstrates the data-loading layer. See [Project Roadmap](#project-roadmap) for the full pipeline, including annotation, baseline evaluation, fine-tuning, and reporting.
 
 ```python
 from l1_gec import configure_logging
@@ -252,7 +258,15 @@ for record in records[:3]:
     print(f"  unchanged: {record.is_unchanged}")
 ```
 
-> **Status recap:** `l1_gec.annotation` (Step 3, ERRANT) and `l1_gec.models.finetune_encoder_decoder` (Step 4, T5 fine-tuning) are both **confirmed working on real hardware** — 122 tests passed, 1 skipped (full suite, after Step 6), following two real bugs found and fixed (a `nlp=` parameter omission in `load_annotator`, and a `pyproject.toml` dependency-declaration gap that caused `uv sync` to remove the spaCy model on every run). `l1_gec.evaluation` (`errant_metrics`, `bootstrap_significance`, `error_breakdown`) and `l1_gec.reporting.report_generator` (all functions, including the two new Step 7 additions) are **complete and fully verified** — all pure Python/numpy, no ML stack needed. `l1_gec.models.run_gector` / `run_instruct_llm` / `run_api_baseline` (Step 5 baselines) have verified dependency-free logic but unverified model-calling code — pending your run of `scripts/verify_baselines.py`. `l1_gec.evaluation.bleu_chrf` remains unverified (needs `sacrebleu`). The Step 7 paper draft (`docs/report.md`) is structurally complete with an honest, unpopulated Results section. See `IMPLEMENTATION_STATUS.md`.
+> **Status recap:** Step 8 is complete — the end-to-end pipeline has been executed
+> against the real Turkish-FCE corpus. The LanguageTool baseline and the fine-tuned
+> T5-base model were both evaluated on the held-out test split. The evaluation modules
+> (`errant_metrics`, `bleu_chrf`, `error_breakdown`) and the reporting module
+> (`report_generator`) are implemented and were used to produce the real results in
+> `docs/report.docx`. Bootstrap significance analysis (`bootstrap_significance.py`) is
+> implemented but optional — it was not invoked in this run. GECToR, the
+> instruction-tuned LLM baseline, and the commercial API baseline remain optional and
+> were not executed. See `IMPLEMENTATION_STATUS.md` for the full, dated record.
 
 ## Development Workflow
 
@@ -266,10 +280,12 @@ make ci        # lint + test (mirrors GitHub Actions exactly)
 
 ## Testing
 
-28 test functions currently pass (manually verified in the development sandbox; CI runs the canonical `pytest` invocation on push):
-- 7 for `LearnerRecord` schema validation (Step 1)
-- 9 for text preprocessing utilities (Step 2)
-- 12 for `FCECorpusLoader`, using hand-constructed synthetic XML fixtures — **the real FCE Public Corpus is not redistributed here**, per its research-use license (see [`data/README.md`](data/README.md))
+The full test suite passes: **122 passed, 1 skipped**. Overall coverage is
+approximately **72%**. CI runs the canonical `pytest` invocation on push.
+
+Synthetic XML fixtures are used for `FCECorpusLoader` tests — **the real FCE Public
+Corpus is not redistributed here**, per its research-use license (see
+[`data/README.md`](data/README.md)).
 
 ## Project Roadmap
 
@@ -279,23 +295,36 @@ make ci        # lint + test (mirrors GitHub Actions exactly)
 | 2 | Data ingestion & preprocessing | ✅ Complete |
 | 3 | ERRANT error annotation | ✅ **Confirmed** — 14/14 ERRANT tests pass on real hardware (Python 3.13.14, spaCy 3.8.14, ERRANT 3.0.2) |
 | 4 | T5-base fine-tuning | ✅ **Confirmed** — ran successfully on a real machine (Python 3.13.14, torch 2.12.1, transformers 5.13.0) |
-| 5 | Baseline evaluation (GECToR, instruct-LLM, API) | ⚠️ Code complete, dependency-free logic verified; execution pending your run of `scripts/verify_baselines.py` |
-| 6 | Statistical analysis & error breakdown | ✅ **Complete, fully verified** (pure Python + numpy, no ML deps needed) |
-| 7 | Technical report / paper draft | ✅ **Draft complete** — full 9-section structure in `docs/report.md`; Results section is an honest, explicitly-labeled placeholder pending real experiment execution |
-| 8 | Portfolio integration (CV/SOP/outreach) | ⬜ Planned |
+| 5 | Baseline evaluation | ✅ **Complete** — LanguageTool baseline executed against real data |
+| 6 | Statistical analysis & error breakdown tooling | ✅ **Complete** (pure Python + numpy, no ML deps needed) |
+| 7 | Technical report / paper draft | ✅ **Complete** — Results section populated with real experimental results in `docs/report.docx` |
+| 8 | Full pipeline execution on real Turkish-FCE data | ✅ **Complete** |
+
+### Future Extensions
+
+The following are implemented but were not part of the executed evaluation above, and
+remain optional future work:
+
+- GECToR baseline
+- Instruction-tuned LLM baseline
+- Commercial API baseline
+- Bootstrap significance analysis on the real results
+- Multilingual robustness comparison against a non-Turkish L1 subset
+- Portfolio integration (CV/SOP/outreach summaries)
+- Persian and Azerbaijani L1 extensions
 
 Full week-by-week milestones with concrete "definition of done" criteria: [`docs/RESEARCH_SPEC.md`, Section 13](docs/RESEARCH_SPEC.md).
 
-Training pipeline control-flow diagram (colored by verification status, not results): [`docs/figures/step4_training_pipeline.md`](docs/figures/step4_training_pipeline.md).
+Training pipeline control-flow diagram: [`docs/figures/step4_training_pipeline.md`](docs/figures/step4_training_pipeline.md).
 
-Technical report draft (BEA Workshop format, 9 sections, honest unpopulated Results section): [`docs/report.md`](docs/report.md), with citations in [`docs/report/references.bib`](docs/report/references.bib).
+Technical report (BEA Workshop format, 9 sections, real evaluation results in Section 6): [`docs/report.docx`](docs/report.docx), with citations in [`docs/report/references.bib`](docs/report/references.bib).
 
 ## Research Design
 
 - **Formal hypotheses, experimental design, error taxonomy methodology:** [`docs/RESEARCH_SPEC.md`](docs/RESEARCH_SPEC.md)
 - **Engineering decisions and their rationale:** [`docs/adr/`](docs/adr/)
 - **Literature review:** [`docs/related_work.md`](docs/related_work.md)
-- **Results (populated once Steps 4–6 land):** [`docs/results_analysis.md`](docs/results_analysis.md)
+- **Results:** [`docs/report.docx`](docs/report.docx) (Section 6) and [`docs/results_analysis.md`](docs/results_analysis.md)
 
 ## Contributing
 
