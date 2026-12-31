@@ -1,11 +1,9 @@
 from __future__ import annotations
 
-from typing import List
-
 import language_tool_python
 
 
-def run_languagetool_inference(test_records: list) -> List[str]:
+def run_languagetool_inference(test_records: list) -> list[str]:
     """
     Run LanguageTool as a grammatical-error-correction baseline.
 
