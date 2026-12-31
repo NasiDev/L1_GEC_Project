@@ -50,7 +50,6 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
-import pickle
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -74,12 +73,7 @@ def stage_load_and_split_data(
 
     section("STAGE 1/6: Load and split real Turkish-FCE data")
 
-    cache_dir = Path("results") / "cache"
-    cache_dir.mkdir(parents=True, exist_ok=True)
-
-    cache_file = cache_dir / "train_val_test_official_v2.pkl"
-
-    # Always rebuild from the supplied corpus: cache provenance is not yet fingerprinted.
+    # Always rebuild from the supplied corpus; no unverified split cache is reused.
 
     l1_profile = load_experiment_config(
         "configs/l1_profiles/turkish.yaml"
@@ -103,12 +97,6 @@ def stage_load_and_split_data(
 
     train, val, test = split_fce_records_by_official_partition(records)
 
-    with open(cache_file, "wb") as f:
-        pickle.dump((train, val, test), f)
-
-    logger.info(
-        "Cached train/val/test split."
-    )
 
     logger.info(
         "Split: train=%d, val=%d, test=%d",
@@ -125,11 +113,6 @@ def stage_annotate_gold(test_records: list) -> list:
 
     section("STAGE 2/6: ERRANT-annotate gold test-set references")
 
-    cache_dir = Path("results") / "cache"
-    cache_dir.mkdir(parents=True, exist_ok=True)
-
-    cache_file = cache_dir / "gold_edits_official_v2.pkl"
-
     # Recompute gold annotations for the current test records; avoid stale cache reuse.
 
     from l1_gec.annotation.errant_wrapper import annotate_pair, load_annotator
@@ -141,8 +124,6 @@ def stage_annotate_gold(test_records: list) -> list:
         for r in test_records
     ]
 
-    with open(cache_file, "wb") as f:
-        pickle.dump(gold_edits, f)
 
     logger.info(
         "Annotated %d gold references and cached them.",
