@@ -1,8 +1,7 @@
 # Experiment config: fine-tuning T5-base on the Turkish-FCE training split.
 #
-# This is the ONLY fine-tuning run in the study (ADR 0005). Every value here
-# must be referenced, not hardcoded, by src/l1_gec/models/finetune_encoder_decoder.py
-# once implemented (ADR 0004).
+# This config controls the T5 fine-tuning run. FCE train/dev/test files are
+# already official partitions; do not configure a second random split here.
 
 experiment_name: finetune_t5_turkish_fce
 l1_profile: configs/l1_profiles/turkish.yaml
@@ -12,11 +11,6 @@ model:
   task_prefix: "grammar: "   # T5 text-to-text task prefix convention
 
 data:
-  train_split: 0.70
-  val_split: 0.15
-  test_split: 0.15
-  split_seed: 42
-  stratify_by: cefr_level    # falls back to random stratification if unavailable
 
 training:
   learning_rate: 3.0e-4
