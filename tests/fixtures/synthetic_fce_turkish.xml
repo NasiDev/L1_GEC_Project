@@ -1,44 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!--
-Synthetic fixture matching the REAL FCE schema confirmed in
-src/l1_gec/data/fce_loader.py's module docstring (not the earlier, wrong
-language/NS assumption). Structure used here:
-
-  train
-    script
-      learner with l1="tur" attribute (l1 is an ATTRIBUTE, not a tag's
-        text; "tur" is an arbitrary short code chosen only for this
-        synthetic fixture, NOT a confirmed real corpus value; the module
-        docstring states only "ca" for Catalan has been confirmed against
-        a real corpus file so far)
-      eval, results
-    answer1
-      text containing e/i/c error annotation (a real edit)
-    answer2
-      text with no e tags (an unchanged sentence)
-
-parse_single_document() only walks text elements found INSIDE
-answer-prefixed elements (answer_elem.iter("text")), not any text element
-that might sit directly under script, so records are built from the
-answer1/answer2 blocks below.
--->
+<!-- Synthetic fixture following the verified FCE hierarchy. -->
 <train>
   <script>
-    <learner l1="tur" age="22" sex="f"/>
-    <eval>
-      <results>
-        <exam score="28"/>
-      </results>
-    </eval>
+    <learner l1="tr" age="22" sex="f"/>
+    <results s="19"/>
+    <answer1 q="1">
+      <text>
+        <p>I <e type="TV"><i>am go</i><c>am going</c></e> to school every day.</p>
+      </text>
+    </answer1>
+    <answer2 q="2">
+      <text>
+        <p>This sentence has no errors at all.</p>
+      </text>
+    </answer2>
   </script>
-  <answer1>
-    <text>
-      <p>I <e type="TV"><i>am go</i><c>am going</c></e> to school every day.</p>
-    </text>
-  </answer1>
-  <answer2>
-    <text>
-      <p>This sentence has no errors at all.</p>
-    </text>
-  </answer2>
 </train>
