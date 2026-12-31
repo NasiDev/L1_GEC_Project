@@ -168,30 +168,21 @@ def stage_run_baselines(
             "LanguageTool baseline FAILED — skipping, other stages continue."
         )
 
-    try:
-        from pathlib import Path
-        from l1_gec.models.run_finetuned_t5 import (
-            run_finetuned_t5_inference,
-        )
+    from l1_gec.models.run_finetuned_t5 import run_finetuned_t5_inference
 
-        best_checkpoint = experiment_dir / "checkpoints" / "best"
-        if not best_checkpoint.is_dir():
-            raise FileNotFoundError(
-                f"Freshly trained T5 checkpoint not found: {best_checkpoint}"
-            )
-        predictions["t5_base_finetuned"] = run_finetuned_t5_inference(
-            test_records,
-            model_checkpoint=best_checkpoint,
+    best_checkpoint = experiment_dir / "checkpoints" / "best"
+    if not best_checkpoint.is_dir():
+        raise FileNotFoundError(
+            f"Freshly trained T5 checkpoint not found: {best_checkpoint}"
         )
-        logger.info(
-            "Fine-tuned T5: produced %d predictions.",
-            len(predictions["t5_base_finetuned"]),
-        )
-
-    except Exception:
-        logger.exception(
-            "Fine-tuned T5 inference FAILED — skipping."
-        )
+    predictions["t5_base_finetuned"] = run_finetuned_t5_inference(
+        test_records,
+        model_checkpoint=best_checkpoint,
+    )
+    logger.info(
+        "Fine-tuned T5: produced %d predictions.",
+        len(predictions["t5_base_finetuned"]),
+    )
     
     if not args.skip_llm:
         try:
@@ -299,10 +290,6 @@ def stage_generate_report_artifacts(
     from l1_gec.evaluation.error_breakdown import write_comparison_table_csv
     from l1_gec.reporting.report_generator import render_comparison_table_markdown
 
-    print("\nDEBUG")
-    print(type(all_category_scores))
-    print(all_category_scores.keys() if all_category_scores else all_category_scores)
-    print()
 
     if not all_category_scores:
         logger.warning(
