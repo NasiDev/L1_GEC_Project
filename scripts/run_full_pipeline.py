@@ -83,10 +83,7 @@ def stage_load_and_split_data(
 
     cache_file = cache_dir / "train_val_test_official_v2.pkl"
 
-    if cache_file.exists():
-        logger.info("Loading cached train/val/test split...")
-        with open(cache_file, "rb") as f:
-            return pickle.load(f)
+    # Always rebuild from the supplied corpus: cache provenance is not yet fingerprinted.
 
     l1_profile = load_experiment_config(
         "configs/l1_profiles/turkish.yaml"
@@ -137,10 +134,7 @@ def stage_annotate_gold(test_records: list) -> list:
 
     cache_file = cache_dir / "gold_edits_official_v2.pkl"
 
-    if cache_file.exists():
-        logger.info("Loading cached gold ERRANT annotations...")
-        with open(cache_file, "rb") as f:
-            return pickle.load(f)
+    # Recompute gold annotations for the current test records; avoid stale cache reuse.
 
     from l1_gec.annotation.errant_wrapper import annotate_pair, load_annotator
 
@@ -186,16 +180,9 @@ def stage_run_baselines(
 
         cache_file = PREDICTIONS_DIR / "languagetool_baseline_official_v2.json"
 
-        if cache_file.exists():
-            logger.info("Loading cached LanguageTool predictions...")
-
-            with open(cache_file, "r", encoding="utf-8") as f:
-                predictions["languagetool_baseline"] = json.load(f)
-
-        else:
-            predictions["languagetool_baseline"] = (
-                run_languagetool_inference(test_records)
-            )
+        # Recompute predictions for the current test records; cached outputs are
+        # unsafe until keyed by a fingerprint of the exact test inputs.
+        predictions["languagetool_baseline"] = run_languagetool_inference(test_records)
 
             logger.info(
                 "LanguageTool: produced %d predictions.",
