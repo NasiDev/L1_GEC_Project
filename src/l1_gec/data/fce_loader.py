@@ -456,7 +456,7 @@ class FCECorpusLoader(BaseLearnerCorpusLoader):
                 "either (a) the corpus subset you downloaded does not include this "
                 "L1, or (b) the code does not match exactly — run "
                 "inspect_xml_structure() on a sample file to check the exact "
-                "value used in <%s %s=\\"...\\">.",
+                "value used in <%s %s=\"...\">.",
                 self.l1_name_in_corpus, _LEARNER_TAG, _L1_ATTRIBUTE,
             )
         return all_records
