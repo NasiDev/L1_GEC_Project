@@ -9,14 +9,14 @@ is available in the dev sandbox.
 
 from __future__ import annotations
 
-import pytest
-
 from l1_gec.reporting.report_generator import (
     EmptyLogHistoryError,
     plot_training_curves,
     render_bootstrap_summary_markdown,
     render_comparison_table_markdown,
 )
+
+import pytest
 
 
 SYNTHETIC_LOG_HISTORY = [
