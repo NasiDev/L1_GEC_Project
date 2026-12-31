@@ -9,7 +9,6 @@ is available in the dev sandbox.
 
 from __future__ import annotations
 
-
 from l1_gec.reporting.report_generator import (
     EmptyLogHistoryError,
     plot_training_curves,
