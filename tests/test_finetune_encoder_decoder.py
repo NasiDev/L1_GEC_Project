@@ -112,11 +112,11 @@ class TestAppendToComparisonTable:
 torch = pytest.importorskip("torch")
 transformers = pytest.importorskip("transformers")
 
+from l1_gec.data.schema import LearnerRecord  # noqa: E402
 from l1_gec.models.finetune_encoder_decoder import (  # noqa: E402
     build_training_arguments,
     tokenize_records,
 )
-from l1_gec.data.schema import LearnerRecord  # noqa: E402
 
 
 class TestBuildTrainingArguments:
