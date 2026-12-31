@@ -136,3 +136,51 @@ def split_records(
     )
 
     return train, val, test
+
+
+def split_fce_records_by_official_partition(
+    records: list[LearnerRecord],
+) -> tuple[list[LearnerRecord], list[LearnerRecord], list[LearnerRecord]]:
+    """Preserve official FCE train/dev/test files and keep each answer intact.
+
+    Every record must carry source_file and answer_group_id metadata. Unknown
+    filenames or missing metadata fail closed rather than risking test leakage.
+    """
+    import re
+
+    if not records:
+        raise SplitConfigError("Cannot partition an empty FCE record list.")
+
+    partitions: dict[str, list[LearnerRecord]] = {"train": [], "dev": [], "test": []}
+    group_partition: dict[str, str] = {}
+    group_source: dict[str, str] = {}
+    for record in records:
+        metadata = record.metadata or {}
+        source_file = metadata.get("source_file")
+        group_id = metadata.get("answer_group_id")
+        if not isinstance(source_file, str) or not source_file:
+            raise SplitConfigError(f"Record {record.record_id!r} lacks source_file metadata.")
+        if not isinstance(group_id, str) or not group_id:
+            raise SplitConfigError(f"Record {record.record_id!r} lacks answer_group_id metadata.")
+        match = re.match(r"^(train|dev|test)(?:\\b|[(_-])", source_file.lower())
+        if match is None:
+            raise SplitConfigError(f"Unrecognized official FCE filename: {source_file!r}.")
+        partition = match.group(1)
+        old_partition = group_partition.setdefault(group_id, partition)
+        old_source = group_source.setdefault(group_id, source_file)
+        if old_partition != partition or old_source != source_file:
+            raise SplitConfigError(f"Answer group {group_id!r} spans source files/partitions.")
+        partitions[partition].append(record)
+
+    empty = [name for name, rows in partitions.items() if not rows]
+    if empty:
+        raise SplitConfigError(f"Official FCE partition(s) empty for this L1: {empty}.")
+    group_sets = {name: {r.metadata["answer_group_id"] for r in rows}
+                  for name, rows in partitions.items()}
+    if (group_sets["train"] & group_sets["dev"] or
+            group_sets["train"] & group_sets["test"] or
+            group_sets["dev"] & group_sets["test"]):
+        raise SplitConfigError("Answer-level leakage detected across FCE partitions.")
+    logger.info("Official FCE split: train=%d, dev=%d, test=%d records.",
+                len(partitions["train"]), len(partitions["dev"]), len(partitions["test"]))
+    return partitions["train"], partitions["dev"], partitions["test"]
