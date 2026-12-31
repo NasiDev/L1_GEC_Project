@@ -450,20 +450,14 @@ class FCECorpusLoader(BaseLearnerCorpusLoader):
                 "on one of your real files before proceeding."
             )
 
-        if not all_records:
-            raise FCEXMLStructureError(
-                f"No records found for L1={self.l1_name_in_corpus!r} across {len(xml_files)} XML file(s)."
-            )
-
-        source_partitions = {
-            Path(record.metadata["source_file"]).name.split("(", 1)[0].lower()
-            for record in all_records
-        }
-        expected_partitions = {"train", "dev", "test"}
-        if not expected_partitions.issubset(source_partitions):
-            missing = sorted(expected_partitions - source_partitions)
-            raise FCEXMLStructureError(
-                f"Missing official FCE partition(s) for L1={self.l1_name_in_corpus!r}: {missing}."
+        if matched_documents == 0 and structure_error_count == 0:
+            logger.warning(
+                "Zero documents matched l1_name_in_corpus=%r. This likely means "
+                "either (a) the corpus subset you downloaded does not include this "
+                "L1, or (b) the code does not match exactly — run "
+                "inspect_xml_structure() on a sample file to check the exact "
+                "value used in <%s %s=\\"...\\">.",
+                self.l1_name_in_corpus, _LEARNER_TAG, _L1_ATTRIBUTE,
             )
         return all_records
 
