@@ -52,17 +52,13 @@ import logging
 import sys
 import pickle
 from pathlib import Path
-import json
-
-PREDICTIONS_DIR = Path("results") / "predictions"
-PREDICTIONS_DIR.mkdir(parents=True, exist_ok=True)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from l1_gec.logging_config import configure_logging  # noqa: E402
 from l1_gec.data.fce_loader import FCECorpusLoader  # noqa: E402
 from l1_gec.data.splitting import split_fce_records_by_official_partition  # noqa: E402
-from l1_gec.models.experiment_utils import load_experiment_config, set_seed  # noqa: E402
+from l1_gec.models.experiment_utils import load_experiment_config  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -178,24 +174,13 @@ def stage_run_baselines(
     try:
         from l1_gec.models.run_languagetool import run_languagetool_inference
 
-        cache_file = PREDICTIONS_DIR / "languagetool_baseline_official_v2.json"
-
         # Recompute predictions for the current test records; cached outputs are
         # unsafe until keyed by a fingerprint of the exact test inputs.
         predictions["languagetool_baseline"] = run_languagetool_inference(test_records)
-
-            logger.info(
-                "LanguageTool: produced %d predictions.",
-                len(predictions["languagetool_baseline"]),
-            )
-
-            with open(cache_file, "w", encoding="utf-8") as f:
-                json.dump(
-                    predictions["languagetool_baseline"],
-                    f,
-                    ensure_ascii=False,
-                    indent=2,
-                )
+        logger.info(
+            "LanguageTool: produced %d predictions.",
+            len(predictions["languagetool_baseline"]),
+        )
 
     except Exception:
         logger.exception(
