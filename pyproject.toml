@@ -14,12 +14,12 @@ authors = [
 ]
 keywords = ["nlp", "grammatical-error-correction", "gec", "l1-transfer", "learner-corpus"]
 
-# Abstract (loosely-bounded) runtime dependencies for the installable package.
-# requirements.txt pins exact versions for reproducible experiment runs (Docker/CI use
-# requirements.txt; `pip install -e .` uses this list). Rationale: docs/adr/0003.
+# Runtime dependency constraints for the installable package.
+# Keep the Transformers major version aligned with the tested Seq2SeqTrainingArguments API.
+# CI and reproducible installs use the same supported major-version range.
 dependencies = [
     "torch>=2.2.0",
-    "transformers>=4.40.0",
+    "transformers>=4.40.0,<5.0.0",
     "datasets>=2.19.0",
     "accelerate>=0.30.0",
     "sentencepiece>=0.2.0",
