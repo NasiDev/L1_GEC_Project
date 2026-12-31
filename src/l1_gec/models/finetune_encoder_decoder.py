@@ -218,7 +218,15 @@ def tokenize_records(
 
     model_inputs = tokenizer(inputs, max_length=max_length, truncation=True, padding="max_length")
     labels = tokenizer(targets, max_length=max_length, truncation=True, padding="max_length")
-    model_inputs["labels"] = labels["input_ids"]
+    pad_token_id = tokenizer.pad_token_id
+    if pad_token_id is None:
+        raise ValueError("Tokenizer must define pad_token_id for seq2seq label masking.")
+    # Seq2seq models ignore label positions set to -100 when computing loss.
+    # Masking padding prevents the model from learning to predict padding tokens.
+    model_inputs["labels"] = [
+        [token_id if token_id != pad_token_id else -100 for token_id in sequence]
+        for sequence in labels["input_ids"]
+    ]
 
     return Dataset.from_dict(model_inputs)
 
