@@ -334,12 +334,23 @@ def stage_evaluate(
     sources = [r.source_text for r in test_records]
     references = [r.target_text for r in test_records]
 
+    if len(gold_edits) != len(test_records):
+        raise ValueError(
+            f"Gold annotation count ({len(gold_edits)}) does not match "
+            f"test record count ({len(test_records)})."
+        )
+
     all_category_scores: dict[str, dict] = {}
     for system_name, predictions in baseline_predictions.items():
+        if len(predictions) != len(test_records):
+            raise ValueError(
+                f"{system_name} returned {len(predictions)} predictions for "
+                f"{len(test_records)} test records; refusing truncated evaluation."
+            )
 
         hyp_edits = [
             annotate_pair(annotator, src, pred)
-            for src, pred in zip(sources, predictions)
+            for src, pred in zip(sources, predictions, strict=True)
         ]
 
         category_scores = compute_prf_per_category(
@@ -439,24 +450,11 @@ def main() -> int:
 
         baseline_predictions = stage_run_baselines(args, test)
 
-        experiment_root = Path("experiments")
-
-        experiment_dirs = sorted(
-            experiment_root.glob("finetune_t5_*"),
-            key=lambda p: p.stat().st_mtime,
-            reverse=True,
-        )
-
-        if experiment_dirs:
-            logger.info(
-                "Using existing fine-tuned model: %s",
-                experiment_dirs[0],
-            )
-        else:
-            logger.info(
-                "No fine-tuned model found. Starting training..."
-            )
-            stage_finetune(args)
+        # Never reuse an older checkpoint here: it may have been trained with
+        # the previous random, answer-leaking split. Train against this run's
+        # verified official FCE train/dev partitions instead.
+        logger.info("Training a fresh T5 checkpoint on the official FCE train split.")
+        stage_finetune(args)
 
         all_category_scores = stage_evaluate(
             test,
