@@ -1,6 +1,8 @@
 name: Format and Validate
 
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [fix/answer-level-split]
 
