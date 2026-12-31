@@ -9,7 +9,6 @@ is available in the dev sandbox.
 
 from __future__ import annotations
 
-import pytest
 
 from l1_gec.reporting.report_generator import (
     EmptyLogHistoryError,
@@ -55,10 +54,14 @@ class TestPlotTrainingCurves:
         assert output_path.is_file()
 
     def test_empty_log_history_raises(self, tmp_path) -> None:
+        import pytest
+
         with pytest.raises(EmptyLogHistoryError):
             plot_training_curves([], tmp_path / "empty.png")
 
     def test_log_history_with_irrelevant_keys_only_raises(self, tmp_path) -> None:
+        import pytest
+
         """Entries with neither 'loss' nor 'eval_loss' (e.g., only
         learning-rate logs) should be treated as having nothing to plot."""
         with pytest.raises(EmptyLogHistoryError):
