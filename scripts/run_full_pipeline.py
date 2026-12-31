@@ -61,7 +61,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from l1_gec.logging_config import configure_logging  # noqa: E402
 from l1_gec.data.fce_loader import FCECorpusLoader  # noqa: E402
-from l1_gec.data.splitting import split_records  # noqa: E402
+from l1_gec.data.splitting import split_fce_records_by_official_partition  # noqa: E402
 from l1_gec.models.experiment_utils import load_experiment_config, set_seed  # noqa: E402
 
 logger = logging.getLogger(__name__)
@@ -81,7 +81,7 @@ def stage_load_and_split_data(
     cache_dir = Path("results") / "cache"
     cache_dir.mkdir(parents=True, exist_ok=True)
 
-    cache_file = cache_dir / "train_val_test.pkl"
+    cache_file = cache_dir / "train_val_test_official_v2.pkl"
 
     if cache_file.exists():
         logger.info("Loading cached train/val/test split...")
@@ -108,20 +108,7 @@ def stage_load_and_split_data(
 
     logger.info("Loaded %d real records.", len(records))
 
-    config = load_experiment_config(
-        "configs/experiment_configs/finetune_t5.yaml"
-    )
-
-    data_cfg = config["data"]
-
-    train, val, test = split_records(
-        records,
-        data_cfg["train_split"],
-        data_cfg["val_split"],
-        data_cfg["test_split"],
-        seed=data_cfg["split_seed"],
-        stratify_by=data_cfg.get("stratify_by"),
-    )
+    train, val, test = split_fce_records_by_official_partition(records)
 
     with open(cache_file, "wb") as f:
         pickle.dump((train, val, test), f)
@@ -148,7 +135,7 @@ def stage_annotate_gold(test_records: list) -> list:
     cache_dir = Path("results") / "cache"
     cache_dir.mkdir(parents=True, exist_ok=True)
 
-    cache_file = cache_dir / "gold_edits.pkl"
+    cache_file = cache_dir / "gold_edits_official_v2.pkl"
 
     if cache_file.exists():
         logger.info("Loading cached gold ERRANT annotations...")
@@ -197,7 +184,7 @@ def stage_run_baselines(
     try:
         from l1_gec.models.run_languagetool import run_languagetool_inference
 
-        cache_file = PREDICTIONS_DIR / "languagetool_baseline.json"
+        cache_file = PREDICTIONS_DIR / "languagetool_baseline_official_v2.json"
 
         if cache_file.exists():
             logger.info("Loading cached LanguageTool predictions...")
@@ -250,7 +237,7 @@ def stage_run_baselines(
                 / "best"
             )
 
-            cache_file = PREDICTIONS_DIR / "t5_base_finetuned.json"
+            cache_file = PREDICTIONS_DIR / "t5_base_finetuned_official_v2.json"
 
             if cache_file.exists():
                 logger.info("Loading cached T5 predictions...")
