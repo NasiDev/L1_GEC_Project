@@ -287,8 +287,6 @@ def run_training(config_path: Path | str, data_path: Path | str, l1_name_in_corp
     train_dataset = tokenize_records(train_records, tokenizer, task_prefix)
     val_dataset = tokenize_records(val_records, tokenizer, task_prefix)
 
-    test_dataset = tokenize_records(test_records, tokenizer, task_prefix)
-
     training_args = build_training_arguments(config, experiment_dir)
     data_collator = DataCollatorForSeq2Seq(tokenizer=tokenizer, model=model)
 
@@ -311,22 +309,16 @@ def run_training(config_path: Path | str, data_path: Path | str, l1_name_in_corp
         logger.info("Starting training...")
         trainer.train()
 
-        logger.info("Training complete. Running automatic evaluation on the test split...")
-        test_metrics = trainer.evaluate(eval_dataset=test_dataset, metric_key_prefix="test")
-        logger.info("Test metrics: %s", test_metrics)
+        logger.info(
+            "Training complete. The test partition remains untouched until final pipeline evaluation."
+        )
 
         curve_path = experiment_dir / "figures" / "loss_curve.png"
         plot_training_curves(
             trainer.state.log_history, curve_path, title=f"{experiment_name} — Loss"
         )
 
-        save_metrics_summary(test_metrics, experiment_dir)
-        _append_to_comparison_table(
-            results_file=_require(config, "output", "results_file"),
-            model_name="t5_base_finetuned",
-            experiment_dir=experiment_dir,
-            metrics=test_metrics,
-        )
+        save_metrics_summary(trainer.state.log_history[-1], experiment_dir)
 
         best_checkpoint_dir = experiment_dir / "checkpoints" / "best"
         trainer.save_model(str(best_checkpoint_dir))
