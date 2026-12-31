@@ -350,7 +350,7 @@ class FCECorpusLoader(BaseLearnerCorpusLoader):
                         continue
 
                     for sent_idx, (src_sent, tgt_sent) in enumerate(
-                        zip(source_sentences, target_sentences)
+                        zip(source_sentences, target_sentences, strict=True)
                     ):
                         record_id = (
                             f"fce_{self.l1_code}_{xml_path.stem}"
