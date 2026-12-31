@@ -29,7 +29,9 @@ Generic GEC systems optimize for aggregate performance across dominant L1 groups
 **Independent variable:** GEC system/architecture (4 conditions, Section 5).
 **Dependent variables:** ERRANT-based Precision/Recall/F₀.₅ (overall and per error category); secondary fluency metrics (BLEU, ChrF) for cases requiring holistic rewrite quality assessment.
 **Controlled variables:** identical test set (held-out Turkish-FCE split), identical ERRANT annotation pipeline, identical scoring configuration across all systems.
-**Significance testing:** Bootstrap resampling (1,000 iterations) over the test set to produce 95% confidence intervals on F₀.₅ differences between systems. Given the modest test set size (~11 documents at a 15% held-out split), results will be explicitly reported as **exploratory evidence**, not confirmatory hypothesis tests — this limitation is stated up front in the paper, not discovered by a reviewer.
+**Data partitioning:** Preserve the corpus-provided FCE train, dev, and test XML files. The loader associates answers only with the learner in their containing script, and all sentence/paragraph records derived from one answer remain in the same partition. No record-level random repartitioning is performed. The test partition is reserved for final evaluation.
+
+**Significance testing:** Bootstrap resampling (1,000 iterations) over the test set to produce 95% confidence intervals on F₀.₅ differences between systems. Results are exploratory, not confirmatory hypothesis tests.
 
 ## 4. Error Taxonomy Analysis Methodology
 
@@ -83,7 +85,7 @@ l1-gec/
 ## 7. Training Pipeline (Condition 1 only — the fine-tuned model)
 
 1. Load Turkish-FCE data via `FCECorpusLoader` → standardized schema.
-2. 70/15/15 train/val/test split, stratified by CEFR level, fixed seed (42).
+2. Preserve the official FCE train/dev/test partitions; keep all records from one answer in a single partition.
 3. Format as text-to-text (`"grammar: {source}" → "{target}"`).
 4. Fine-tune `t5-base` via HuggingFace `Seq2SeqTrainer`; log every run to MLflow/W&B.
 5. Hyperparameters (learning rate, batch size, epochs) stored in versioned YAML configs, not hardcoded.
@@ -104,7 +106,7 @@ l1-gec/
 
 ## 10. Risks and Limitations (stated explicitly, not left for a reviewer to find)
 
-- **Test-set size (~11 held-out documents)** limits statistical power; all significance claims are exploratory.
+- **Test-set size and granularity** limit statistical power; all significance claims are exploratory. The official FCE partitions, rather than a new random 70/15/15 split, define the evaluation boundary.
 - **Fine-tuning is single-architecture (T5-base)** due to realistic solo-researcher compute constraints; broader architecture search is future work.
 - **ERRANT's automatic categorization is validated on only a 15% manual sample**, not the full set, due to time constraints — stated as a limitation, not hidden.
 - **No Persian/Azerbaijani implementation yet** — the framework's extensibility claim is an architectural design goal validated by one implementation (Turkish), not a proven multilingual result.
