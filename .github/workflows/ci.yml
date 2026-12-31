@@ -13,7 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.10", "3.11"]
+        # gector requires Python >=3.11; keep CI aligned with package metadata.
+        python-version: ["3.11"]
 
     steps:
       - name: Checkout repository

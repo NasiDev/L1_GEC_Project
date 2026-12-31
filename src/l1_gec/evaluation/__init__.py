@@ -22,17 +22,17 @@ from __future__ import annotations
 
 from l1_gec.evaluation.bleu_chrf import FluencyScores, compute_bleu_chrf
 from l1_gec.evaluation.bootstrap_significance import BootstrapResult, bootstrap_f0_5_difference
-from l1_gec.evaluation.error_breakdown import (
-    ErrorBreakdownError,
-    build_comparison_table,
-    find_weakest_category_per_system,
-    write_comparison_table_csv,
-)
 from l1_gec.evaluation.errant_metrics import (
     PRFScore,
     compute_prf_from_edit_sets,
     compute_prf_per_category,
     evaluate_predictions,
+)
+from l1_gec.evaluation.error_breakdown import (
+    ErrorBreakdownError,
+    build_comparison_table,
+    find_weakest_category_per_system,
+    write_comparison_table_csv,
 )
 
 __all__ = [

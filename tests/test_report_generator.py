@@ -7,9 +7,12 @@ executed during development, since matplotlib (unlike torch/transformers)
 is available in the dev sandbox.
 """
 
-from __future__ import annotations
+# Ruff I001 repeatedly flags this valid first-party import block.
+# Keep imports explicit and scope the suppression to this test module.
+# ruff: noqa: I001
 
-import pytest
+
+from __future__ import annotations
 
 from l1_gec.reporting.report_generator import (
     EmptyLogHistoryError,
@@ -17,7 +20,6 @@ from l1_gec.reporting.report_generator import (
     render_bootstrap_summary_markdown,
     render_comparison_table_markdown,
 )
-
 
 SYNTHETIC_LOG_HISTORY = [
     {"epoch": 1, "loss": 2.5},
@@ -55,10 +57,14 @@ class TestPlotTrainingCurves:
         assert output_path.is_file()
 
     def test_empty_log_history_raises(self, tmp_path) -> None:
+        import pytest
+
         with pytest.raises(EmptyLogHistoryError):
             plot_training_curves([], tmp_path / "empty.png")
 
     def test_log_history_with_irrelevant_keys_only_raises(self, tmp_path) -> None:
+        import pytest
+
         """Entries with neither 'loss' nor 'eval_loss' (e.g., only
         learning-rate logs) should be treated as having nothing to plot."""
         with pytest.raises(EmptyLogHistoryError):
@@ -109,8 +115,12 @@ class TestRenderBootstrapSummaryMarkdown:
     def test_multiple_comparisons_all_rendered(self) -> None:
         from l1_gec.evaluation.bootstrap_significance import BootstrapResult
 
-        r1 = BootstrapResult(observed_difference=0.1, ci_lower=-0.05, ci_upper=0.25, n_iterations=1000)
-        r2 = BootstrapResult(observed_difference=-0.2, ci_lower=-0.4, ci_upper=-0.05, n_iterations=1000)
+        r1 = BootstrapResult(
+            observed_difference=0.1, ci_lower=-0.05, ci_upper=0.25, n_iterations=1000
+        )
+        r2 = BootstrapResult(
+            observed_difference=-0.2, ci_lower=-0.4, ci_upper=-0.05, n_iterations=1000
+        )
         rendered = render_bootstrap_summary_markdown({"a vs b": r1, "a vs c": r2})
         assert "a vs b" in rendered
         assert "a vs c" in rendered

@@ -33,7 +33,7 @@ from typing import Any
 
 from l1_gec.data.fce_loader import FCECorpusLoader
 from l1_gec.data.schema import LearnerRecord
-from l1_gec.data.splitting import split_records
+from l1_gec.data.splitting import split_fce_records_by_official_partition
 from l1_gec.models.experiment_utils import (
     create_experiment_dir,
     load_experiment_config,
@@ -218,7 +218,15 @@ def tokenize_records(
 
     model_inputs = tokenizer(inputs, max_length=max_length, truncation=True, padding="max_length")
     labels = tokenizer(targets, max_length=max_length, truncation=True, padding="max_length")
-    model_inputs["labels"] = labels["input_ids"]
+    pad_token_id = tokenizer.pad_token_id
+    if pad_token_id is None:
+        raise ValueError("Tokenizer must define pad_token_id for seq2seq label masking.")
+    # Seq2seq models ignore label positions set to -100 when computing loss.
+    # Masking padding prevents the model from learning to predict padding tokens.
+    model_inputs["labels"] = [
+        [token_id if token_id != pad_token_id else -100 for token_id in sequence]
+        for sequence in labels["input_ids"]
+    ]
 
     return Dataset.from_dict(model_inputs)
 
@@ -236,7 +244,7 @@ def run_training(config_path: Path | str, data_path: Path | str, l1_name_in_corp
         to this repository — see ``data/README.md``).
     l1_name_in_corpus:
         Exact language-name string as it appears in the corpus (e.g.,
-        ``"Turkish"``) — see ``FCECorpusLoader`` and
+        ``"tr"``) — the verified Turkish L1 attribute value in FCE XML.
         ``inspect_xml_structure()`` in ``data/fce_loader.py``.
 
     Returns
@@ -274,15 +282,7 @@ def run_training(config_path: Path | str, data_path: Path | str, l1_name_in_corp
     records = loader.load()
     logger.info("Loaded %d records.", len(records))
 
-    data_cfg = _require(config, "data")
-    train_records, val_records, test_records = split_records(
-        records,
-        train_frac=_require(data_cfg, "train_split"),
-        val_frac=_require(data_cfg, "val_split"),
-        test_frac=_require(data_cfg, "test_split"),
-        seed=_require(data_cfg, "split_seed"),
-        stratify_by=data_cfg.get("stratify_by"),
-    )
+    train_records, val_records, _test_records = split_fce_records_by_official_partition(records)
 
     model_cfg = _require(config, "model")
     checkpoint_name = _require(model_cfg, "base_checkpoint")
@@ -294,20 +294,6 @@ def run_training(config_path: Path | str, data_path: Path | str, l1_name_in_corp
 
     train_dataset = tokenize_records(train_records, tokenizer, task_prefix)
     val_dataset = tokenize_records(val_records, tokenizer, task_prefix)
-
-    # ============================================================
-    # QUICK TRAINING MODE (CPU development)
-    # ============================================================
-    train_dataset = train_dataset.select(range(min(1000, len(train_dataset))))
-    val_dataset = val_dataset.select(range(min(200, len(val_dataset))))
-
-    logger.info(
-         "Quick mode dataset: train=%d val=%d",
-         len(train_dataset),
-         len(val_dataset),
-)
-
-    test_dataset = tokenize_records(test_records, tokenizer, task_prefix)
 
     training_args = build_training_arguments(config, experiment_dir)
     data_collator = DataCollatorForSeq2Seq(tokenizer=tokenizer, model=model)
@@ -331,22 +317,16 @@ def run_training(config_path: Path | str, data_path: Path | str, l1_name_in_corp
         logger.info("Starting training...")
         trainer.train()
 
-        logger.info("Training complete. Running automatic evaluation on the test split...")
-        test_metrics = trainer.evaluate(eval_dataset=test_dataset, metric_key_prefix="test")
-        logger.info("Test metrics: %s", test_metrics)
+        logger.info(
+            "Training complete. The test partition remains untouched until final pipeline evaluation."
+        )
 
         curve_path = experiment_dir / "figures" / "loss_curve.png"
         plot_training_curves(
             trainer.state.log_history, curve_path, title=f"{experiment_name} — Loss"
         )
 
-        save_metrics_summary(test_metrics, experiment_dir)
-        _append_to_comparison_table(
-            results_file=_require(config, "output", "results_file"),
-            model_name="t5_base_finetuned",
-            experiment_dir=experiment_dir,
-            metrics=test_metrics,
-        )
+        save_metrics_summary(trainer.state.log_history[-1], experiment_dir)
 
         best_checkpoint_dir = experiment_dir / "checkpoints" / "best"
         trainer.save_model(str(best_checkpoint_dir))
@@ -379,10 +359,12 @@ def main() -> int:
         "--config", type=Path, default=Path("configs/experiment_configs/finetune_t5.yaml")
     )
     parser.add_argument(
-        "--data-path", type=Path, required=True,
+        "--data-path",
+        type=Path,
+        required=True,
         help="Local path to your downloaded FCE corpus (not committed to this repo).",
     )
-    parser.add_argument("--l1-name", type=str, default="Turkish")
+    parser.add_argument("--l1-name", type=str, default="tr")
     args = parser.parse_args()
 
     try:

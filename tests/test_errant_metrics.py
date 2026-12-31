@@ -15,8 +15,14 @@ from l1_gec.evaluation.errant_metrics import compute_prf_from_edit_sets, compute
 
 def _edit(o_start=1, o_end=2, c_str="is", errant_type="R:VERB:SVA", l1_category="other"):
     return EditAnnotation(
-        o_start=o_start, o_end=o_end, o_str="x", c_start=0, c_end=0,
-        c_str=c_str, errant_type=errant_type, l1_category=l1_category,
+        o_start=o_start,
+        o_end=o_end,
+        o_str="x",
+        c_start=0,
+        c_end=0,
+        c_str=c_str,
+        errant_type=errant_type,
+        l1_category=l1_category,
     )
 
 
@@ -79,9 +85,15 @@ class TestComputePRFFromEditSets:
 
 class TestComputePRFPerCategory:
     def test_isolates_each_category_independently(self) -> None:
-        tp_edit = _edit(o_start=1, o_end=2, c_str="is", errant_type="R:VERB:SVA", l1_category="other")
-        fp_edit = _edit(o_start=5, o_end=6, c_str="x", errant_type="R:SPELL", l1_category="spelling")
-        fn_edit = _edit(o_start=2, o_end=2, c_str="a", errant_type="M:DET", l1_category="article_omission")
+        tp_edit = _edit(
+            o_start=1, o_end=2, c_str="is", errant_type="R:VERB:SVA", l1_category="other"
+        )
+        fp_edit = _edit(
+            o_start=5, o_end=6, c_str="x", errant_type="R:SPELL", l1_category="spelling"
+        )
+        fn_edit = _edit(
+            o_start=2, o_end=2, c_str="a", errant_type="M:DET", l1_category="article_omission"
+        )
 
         per_category = compute_prf_per_category([[tp_edit, fp_edit]], [[tp_edit, fn_edit]])
 

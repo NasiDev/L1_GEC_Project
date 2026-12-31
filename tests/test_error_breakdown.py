@@ -20,7 +20,14 @@ from l1_gec.evaluation.error_breakdown import (
 
 
 def _score(f0_5: float) -> PRFScore:
-    return PRFScore(precision=f0_5, recall=f0_5, f0_5=f0_5, true_positives=1, false_positives=1, false_negatives=1)
+    return PRFScore(
+        precision=f0_5,
+        recall=f0_5,
+        f0_5=f0_5,
+        true_positives=1,
+        false_positives=1,
+        false_negatives=1,
+    )
 
 
 SAMPLE_SCORES = {
@@ -46,8 +53,14 @@ class TestBuildComparisonTable:
     def test_row_contains_all_expected_fields(self) -> None:
         rows = build_comparison_table(SAMPLE_SCORES)
         expected_keys = {
-            "system", "category", "precision", "recall", "f0_5",
-            "true_positives", "false_positives", "false_negatives",
+            "system",
+            "category",
+            "precision",
+            "recall",
+            "f0_5",
+            "true_positives",
+            "false_positives",
+            "false_negatives",
         }
         assert set(rows[0].keys()) == expected_keys
 

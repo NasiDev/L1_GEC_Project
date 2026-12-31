@@ -92,7 +92,9 @@ class TestAppendToComparisonTable:
         report different metric sets once Step 4's baseline evaluation is
         implemented."""
         results_file = tmp_path / "results.csv"
-        _append_to_comparison_table(results_file, "t5_finetuned", tmp_path / "e1", {"eval_loss": 1.0})
+        _append_to_comparison_table(
+            results_file, "t5_finetuned", tmp_path / "e1", {"eval_loss": 1.0}
+        )
         _append_to_comparison_table(
             results_file, "gector_baseline", tmp_path / "e2", {"errant_f0_5": 0.65}
         )
@@ -112,11 +114,11 @@ class TestAppendToComparisonTable:
 torch = pytest.importorskip("torch")
 transformers = pytest.importorskip("transformers")
 
+from l1_gec.data.schema import LearnerRecord  # noqa: E402
 from l1_gec.models.finetune_encoder_decoder import (  # noqa: E402
     build_training_arguments,
     tokenize_records,
 )
-from l1_gec.data.schema import LearnerRecord  # noqa: E402
 
 
 class TestBuildTrainingArguments:
@@ -143,10 +145,15 @@ class TestBuildTrainingArguments:
     def test_fp16_falls_back_to_false_without_cuda(self, tmp_path) -> None:
         config = {
             "training": {
-                "learning_rate": 1e-4, "per_device_train_batch_size": 4,
-                "per_device_eval_batch_size": 4, "gradient_accumulation_steps": 1,
-                "num_train_epochs": 1, "weight_decay": 0.0, "warmup_ratio": 0.0,
-                "seed": 1, "fp16": True,
+                "learning_rate": 1e-4,
+                "per_device_train_batch_size": 4,
+                "per_device_eval_batch_size": 4,
+                "gradient_accumulation_steps": 1,
+                "num_train_epochs": 1,
+                "weight_decay": 0.0,
+                "warmup_ratio": 0.0,
+                "seed": 1,
+                "fp16": True,
             },
             "logging": {},
         }
@@ -161,7 +168,9 @@ class TestTokenizeRecords:
 
         tokenizer = T5Tokenizer.from_pretrained("t5-small")
         records = [
-            LearnerRecord(record_id="1", l1_code="tur", source_text="I am go.", target_text="I am going."),
+            LearnerRecord(
+                record_id="1", l1_code="tur", source_text="I am go.", target_text="I am going."
+            ),
         ]
         dataset = tokenize_records(records, tokenizer, task_prefix="grammar: ", max_length=16)
         assert "input_ids" in dataset.column_names

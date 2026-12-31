@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 import logging
 import random
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -82,7 +82,7 @@ def create_experiment_dir(base_dir: Path | str, experiment_name: str) -> Path:
         ``{experiment_name}_{UTC timestamp}`` to avoid collisions between
         repeated runs of the same experiment.
     """
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     experiment_dir = Path(base_dir) / f"{experiment_name}_{timestamp}"
 
     for subdir in ("checkpoints", "logs", "figures"):

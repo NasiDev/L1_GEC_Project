@@ -60,5 +60,7 @@ def compute_bleu_chrf(hypotheses: list[str], references: list[str]) -> FluencySc
     bleu = sacrebleu.corpus_bleu(hypotheses, [references])
     chrf = sacrebleu.corpus_chrf(hypotheses, [references])
 
-    logger.info("Computed BLEU=%.2f, ChrF=%.2f over %d sentences.", bleu.score, chrf.score, len(hypotheses))
+    logger.info(
+        "Computed BLEU=%.2f, ChrF=%.2f over %d sentences.", bleu.score, chrf.score, len(hypotheses)
+    )
     return FluencyScores(bleu=bleu.score, chrf=chrf.score)

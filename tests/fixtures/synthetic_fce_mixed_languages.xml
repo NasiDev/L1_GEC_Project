@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Two scripts with different L1 values in one XML file. -->
+<train>
+  <script>
+    <learner l1="tr" age="26-30"/>
+    <results s="19"/>
+    <answer q="1">
+      <text>
+        <p>Turkish script answer one. Turkish script answer two.</p>
+      </text>
+    </answer>
+    <answer q="3">
+      <text>
+        <p>Turkish second answer.</p>
+      </text>
+    </answer>
+  </script>
+  <script>
+    <learner l1="fre" age="21-25"/>
+    <results s="20"/>
+    <answer q="1">
+      <text>
+        <p>French script content must never be loaded.</p>
+      </text>
+    </answer>
+  </script>
+</train>

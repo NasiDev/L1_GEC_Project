@@ -1,20 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!--
-Deliberately contains NO learner element anywhere in the tree, so
-root.iter("learner") in _parse_single_document() finds nothing and
-FCEXMLStructureError is raised, per fce_loader.py's documented behavior.
--->
+<!-- Deliberately has an answer-bearing script with no learner element. -->
 <train>
   <script>
-    <eval>
-      <results>
-        <exam score="25"/>
-      </results>
-    </eval>
+    <results s="25"/>
+    <answer1 q="1">
+      <text>
+        <p>This document is missing the learner element entirely.</p>
+      </text>
+    </answer1>
   </script>
-  <answer1>
-    <text>
-      <p>This document is missing the learner element entirely.</p>
-    </text>
-  </answer1>
 </train>

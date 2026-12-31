@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/NasiDev/L1_GEC_Project/actions/workflows/ci.yml/badge.svg)](https://github.com/NasiDev/L1_GEC_Project/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
 [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
 [![Status: Step 8/8 executed on real data](https://img.shields.io/badge/status-Step%208%2F8%20executed-brightgreen.svg)](IMPLEMENTATION_STATUS.md)
 
@@ -124,7 +124,7 @@ sequenceDiagram
     participant Eval as Evaluation
     participant Report as Technical Report
 
-    Raw->>Loader: XML files, filtered by <language>
+    Raw->>Loader: official train/dev/test XML files, filtered by learner l1="tr"
     Loader->>Loader: inspect_xml_structure() [schema verification]
     Loader->>Records: sentence-level source/target pairs
     Records->>Annot: edit extraction + error-category tagging
@@ -175,7 +175,7 @@ l1-gec/
 
 ## Installation
 
-**Prerequisites:** Python 3.10+ (tested with 3.10, 3.11, and 3.13), or Docker.
+**Prerequisites:** Python 3.11+, or Docker.
 
 ### Option A — Local virtual environment (pip)
 
@@ -247,7 +247,7 @@ inspect_xml_structure("path/to/one_real_fce_file.xml")
 loader = FCECorpusLoader(
     source_path="path/to/fce_corpus_directory",
     l1_code="tur",
-    l1_name_in_corpus="Turkish",
+    l1_name_in_corpus="tr",
 )
 records = loader.load()
 
@@ -280,8 +280,7 @@ make ci        # lint + test (mirrors GitHub Actions exactly)
 
 ## Testing
 
-The full test suite passes: **122 passed, 1 skipped**. Overall coverage is
-approximately **72%**. CI runs the canonical `pytest` invocation on push.
+CI runs Ruff, Black, and pytest on Python 3.11. Check the latest GitHub Actions run for the current verified status; test counts and coverage are not hardcoded here.
 
 Synthetic XML fixtures are used for `FCECorpusLoader` tests — **the real FCE Public
 Corpus is not redistributed here**, per its research-use license (see

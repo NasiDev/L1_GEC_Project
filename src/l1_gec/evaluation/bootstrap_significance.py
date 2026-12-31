@@ -129,8 +129,13 @@ def bootstrap_f0_5_difference(
         "Bootstrap (%d iterations, seed=%d): observed F0.5 diff=%.4f, "
         "%.0f%% CI=[%.4f, %.4f], n_sentences=%d (exploratory — see "
         "docs/RESEARCH_SPEC.md, Section 3)",
-        n_iterations, seed, observed_difference, confidence_level * 100,
-        ci_lower, ci_upper, n_sentences,
+        n_iterations,
+        seed,
+        observed_difference,
+        confidence_level * 100,
+        ci_lower,
+        ci_upper,
+        n_sentences,
     )
 
     return BootstrapResult(

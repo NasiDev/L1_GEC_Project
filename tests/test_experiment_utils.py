@@ -12,7 +12,6 @@ import random
 
 import numpy as np
 import pytest
-import yaml
 
 from l1_gec.models.experiment_utils import (
     create_experiment_dir,

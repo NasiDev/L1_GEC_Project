@@ -84,12 +84,11 @@ def plot_training_curves(
     fig, ax = plt.subplots(figsize=(8, 5))
 
     if train_points:
-        x_train, y_train = zip(*train_points)
+        x_train, y_train = zip(*train_points, strict=True)
         ax.plot(x_train, y_train, label="Training loss", color="#1f77b4", linewidth=1.5)
     if eval_points:
-        x_eval, y_eval = zip(*eval_points)
-        ax.plot(x_eval, y_eval, label="Validation loss", color="#d62728",
-                marker="o", linewidth=1.5)
+        x_eval, y_eval = zip(*eval_points, strict=True)
+        ax.plot(x_eval, y_eval, label="Validation loss", color="#d62728", marker="o", linewidth=1.5)
 
     ax.set_xlabel("Epoch")
     ax.set_ylabel("Loss")

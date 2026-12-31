@@ -33,7 +33,7 @@ HOW TO RUN (once you have the corpus)
 ----------------------------------------
     python scripts/run_full_pipeline.py \\
         --data-path /path/to/your/fce_corpus \\
-        --l1-name Turkish \\
+        --l1-name tr \\
         --run-gector \\        # optional, requires gector installed + vocab file
         --run-api              # optional, costs real money, requires OPENAI_API_KEY
 
@@ -50,19 +50,14 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
-import pickle
 from pathlib import Path
-import json
-
-PREDICTIONS_DIR = Path("results") / "predictions"
-PREDICTIONS_DIR.mkdir(parents=True, exist_ok=True)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from l1_gec.logging_config import configure_logging  # noqa: E402
 from l1_gec.data.fce_loader import FCECorpusLoader  # noqa: E402
-from l1_gec.data.splitting import split_records  # noqa: E402
-from l1_gec.models.experiment_utils import load_experiment_config, set_seed  # noqa: E402
+from l1_gec.data.splitting import split_fce_records_by_official_partition  # noqa: E402
+from l1_gec.models.experiment_utils import load_experiment_config  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -78,15 +73,7 @@ def stage_load_and_split_data(
 
     section("STAGE 1/6: Load and split real Turkish-FCE data")
 
-    cache_dir = Path("results") / "cache"
-    cache_dir.mkdir(parents=True, exist_ok=True)
-
-    cache_file = cache_dir / "train_val_test.pkl"
-
-    if cache_file.exists():
-        logger.info("Loading cached train/val/test split...")
-        with open(cache_file, "rb") as f:
-            return pickle.load(f)
+    # Always rebuild from the supplied corpus; no unverified split cache is reused.
 
     l1_profile = load_experiment_config(
         "configs/l1_profiles/turkish.yaml"
@@ -108,27 +95,8 @@ def stage_load_and_split_data(
 
     logger.info("Loaded %d real records.", len(records))
 
-    config = load_experiment_config(
-        "configs/experiment_configs/finetune_t5.yaml"
-    )
+    train, val, test = split_fce_records_by_official_partition(records)
 
-    data_cfg = config["data"]
-
-    train, val, test = split_records(
-        records,
-        data_cfg["train_split"],
-        data_cfg["val_split"],
-        data_cfg["test_split"],
-        seed=data_cfg["split_seed"],
-        stratify_by=data_cfg.get("stratify_by"),
-    )
-
-    with open(cache_file, "wb") as f:
-        pickle.dump((train, val, test), f)
-
-    logger.info(
-        "Cached train/val/test split."
-    )
 
     logger.info(
         "Split: train=%d, val=%d, test=%d",
@@ -145,15 +113,7 @@ def stage_annotate_gold(test_records: list) -> list:
 
     section("STAGE 2/6: ERRANT-annotate gold test-set references")
 
-    cache_dir = Path("results") / "cache"
-    cache_dir.mkdir(parents=True, exist_ok=True)
-
-    cache_file = cache_dir / "gold_edits.pkl"
-
-    if cache_file.exists():
-        logger.info("Loading cached gold ERRANT annotations...")
-        with open(cache_file, "rb") as f:
-            return pickle.load(f)
+    # Recompute gold annotations for the current test records; avoid stale cache reuse.
 
     from l1_gec.annotation.errant_wrapper import annotate_pair, load_annotator
 
@@ -164,8 +124,6 @@ def stage_annotate_gold(test_records: list) -> list:
         for r in test_records
     ]
 
-    with open(cache_file, "wb") as f:
-        pickle.dump(gold_edits, f)
 
     logger.info(
         "Annotated %d gold references and cached them.",
@@ -176,7 +134,7 @@ def stage_annotate_gold(test_records: list) -> list:
 
 
 def stage_run_baselines(
-    args: argparse.Namespace, test_records: list
+    args: argparse.Namespace, test_records: list, experiment_dir: Path
 ) -> dict[str, list[str]]:
     """Stage 3: run each inference-only baseline. Each is independently
     optional — a failure or missing dependency in one does not block the
@@ -197,97 +155,34 @@ def stage_run_baselines(
     try:
         from l1_gec.models.run_languagetool import run_languagetool_inference
 
-        cache_file = PREDICTIONS_DIR / "languagetool_baseline.json"
-
-        if cache_file.exists():
-            logger.info("Loading cached LanguageTool predictions...")
-
-            with open(cache_file, "r", encoding="utf-8") as f:
-                predictions["languagetool_baseline"] = json.load(f)
-
-        else:
-            predictions["languagetool_baseline"] = (
-                run_languagetool_inference(test_records)
-            )
-
-            logger.info(
-                "LanguageTool: produced %d predictions.",
-                len(predictions["languagetool_baseline"]),
-            )
-
-            with open(cache_file, "w", encoding="utf-8") as f:
-                json.dump(
-                    predictions["languagetool_baseline"],
-                    f,
-                    ensure_ascii=False,
-                    indent=2,
-                )
+        # Recompute predictions for the current test records; cached outputs are
+        # unsafe until keyed by a fingerprint of the exact test inputs.
+        predictions["languagetool_baseline"] = run_languagetool_inference(test_records)
+        logger.info(
+            "LanguageTool: produced %d predictions.",
+            len(predictions["languagetool_baseline"]),
+        )
 
     except Exception:
         logger.exception(
             "LanguageTool baseline FAILED — skipping, other stages continue."
         )
 
-    try:
-        from pathlib import Path
-        from l1_gec.models.run_finetuned_t5 import (
-            run_finetuned_t5_inference,
+    from l1_gec.models.run_finetuned_t5 import run_finetuned_t5_inference
+
+    best_checkpoint = experiment_dir / "checkpoints" / "best"
+    if not best_checkpoint.is_dir():
+        raise FileNotFoundError(
+            f"Freshly trained T5 checkpoint not found: {best_checkpoint}"
         )
-
-        experiment_root = Path("experiments")
-
-        experiment_dirs = sorted(
-            experiment_root.glob("finetune_t5_*"),
-            key=lambda p: p.stat().st_mtime,
-            reverse=True,
-        )
-
-        if experiment_dirs:
-
-            best_checkpoint = (
-                experiment_dirs[0]
-                / "checkpoints"
-                / "best"
-            )
-
-            cache_file = PREDICTIONS_DIR / "t5_base_finetuned.json"
-
-            if cache_file.exists():
-                logger.info("Loading cached T5 predictions...")
-
-                with open(cache_file, "r", encoding="utf-8") as f:
-                    predictions["t5_base_finetuned"] = json.load(f)
-
-            else:
-                predictions["t5_base_finetuned"] = (
-                    run_finetuned_t5_inference(
-                        test_records,
-                        model_checkpoint=best_checkpoint,
-                    )
-                )
-
-                logger.info(
-                    "Fine-tuned T5: produced %d predictions.",
-                    len(predictions["t5_base_finetuned"]),
-                )
-
-                with open(cache_file, "w", encoding="utf-8") as f:
-                    json.dump(
-                        predictions["t5_base_finetuned"],
-                        f,
-                        ensure_ascii=False,
-                        indent=2,
-                    )
-
-        else:
-            logger.warning(
-                "No fine-tuned checkpoint found. Skipping T5 evaluation."
-            )
-
-    except Exception:
-        logger.exception(
-            "Fine-tuned T5 inference FAILED — skipping."
-        )
+    predictions["t5_base_finetuned"] = run_finetuned_t5_inference(
+        test_records,
+        model_checkpoint=best_checkpoint,
+    )
+    logger.info(
+        "Fine-tuned T5: produced %d predictions.",
+        len(predictions["t5_base_finetuned"]),
+    )
     
     if not args.skip_llm:
         try:
@@ -347,12 +242,23 @@ def stage_evaluate(
     sources = [r.source_text for r in test_records]
     references = [r.target_text for r in test_records]
 
+    if len(gold_edits) != len(test_records):
+        raise ValueError(
+            f"Gold annotation count ({len(gold_edits)}) does not match "
+            f"test record count ({len(test_records)})."
+        )
+
     all_category_scores: dict[str, dict] = {}
     for system_name, predictions in baseline_predictions.items():
+        if len(predictions) != len(test_records):
+            raise ValueError(
+                f"{system_name} returned {len(predictions)} predictions for "
+                f"{len(test_records)} test records; refusing truncated evaluation."
+            )
 
         hyp_edits = [
             annotate_pair(annotator, src, pred)
-            for src, pred in zip(sources, predictions)
+            for src, pred in zip(sources, predictions, strict=True)
         ]
 
         category_scores = compute_prf_per_category(
@@ -384,10 +290,6 @@ def stage_generate_report_artifacts(
     from l1_gec.evaluation.error_breakdown import write_comparison_table_csv
     from l1_gec.reporting.report_generator import render_comparison_table_markdown
 
-    print("\nDEBUG")
-    print(type(all_category_scores))
-    print(all_category_scores.keys() if all_category_scores else all_category_scores)
-    print()
 
     if not all_category_scores:
         logger.warning(
@@ -450,26 +352,12 @@ def main() -> int:
 
         gold_edits = stage_annotate_gold(test)
 
-        baseline_predictions = stage_run_baselines(args, test)
+        # Train first. Baseline inference must never pick up an older checkpoint
+        # that may have used the previous random, answer-leaking split.
+        logger.info("Training a fresh T5 checkpoint on the official FCE train split.")
+        experiment_dir = stage_finetune(args)
 
-        experiment_root = Path("experiments")
-
-        experiment_dirs = sorted(
-            experiment_root.glob("finetune_t5_*"),
-            key=lambda p: p.stat().st_mtime,
-            reverse=True,
-        )
-
-        if experiment_dirs:
-            logger.info(
-                "Using existing fine-tuned model: %s",
-                experiment_dirs[0],
-            )
-        else:
-            logger.info(
-                "No fine-tuned model found. Starting training..."
-            )
-            stage_finetune(args)
+        baseline_predictions = stage_run_baselines(args, test, experiment_dir)
 
         all_category_scores = stage_evaluate(
             test,
