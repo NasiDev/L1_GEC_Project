@@ -1,23 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!--
-Same schema as synthetic_fce_turkish.xml, but learner l1="fre" so it does
-NOT match l1_name_in_corpus="tur" in the loader tests. The distinctive
-"filtered out" phrase below exists specifically so
-test_loads_only_matching_language_across_multiple_files can assert this
-document's content never leaks into the Turkish-filtered results.
--->
+<!-- Synthetic French-L1 script; answers are children of the same script as learner. -->
 <train>
   <script>
     <learner l1="fre" age="19" sex="m"/>
-    <eval>
-      <results>
-        <exam score="30"/>
-      </results>
-    </eval>
+    <results s="30"/>
+    <answer1 q="1">
+      <text>
+        <p>This French learner's sentence should be filtered out entirely.</p>
+      </text>
+    </answer1>
   </script>
-  <answer1>
-    <text>
-      <p>This French learner's sentence should be filtered out entirely.</p>
-    </text>
-  </answer1>
 </train>
