@@ -20,8 +20,8 @@ sandbox with zero ML dependencies required:
 
 from __future__ import annotations
 
-from l1_gec.evaluation.bleu_chrf import FluencyScores, compute_bleu_chrf
 from l1_gec.evaluation.bootstrap_significance import BootstrapResult, bootstrap_f0_5_difference
+from l1_gec.evaluation.bleu_chrf import FluencyScores, compute_bleu_chrf
 from l1_gec.evaluation.error_breakdown import (
     ErrorBreakdownError,
     build_comparison_table,
