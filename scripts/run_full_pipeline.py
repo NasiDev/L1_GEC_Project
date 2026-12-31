@@ -448,13 +448,12 @@ def main() -> int:
 
         gold_edits = stage_annotate_gold(test)
 
-        baseline_predictions = stage_run_baselines(args, test)
-
-        # Never reuse an older checkpoint here: it may have been trained with
-        # the previous random, answer-leaking split. Train against this run's
-        # verified official FCE train/dev partitions instead.
+        # Train first. Baseline inference must never pick up an older checkpoint
+        # that may have used the previous random, answer-leaking split.
         logger.info("Training a fresh T5 checkpoint on the official FCE train split.")
         stage_finetune(args)
+
+        baseline_predictions = stage_run_baselines(args, test)
 
         all_category_scores = stage_evaluate(
             test,
