@@ -33,7 +33,7 @@ from typing import Any
 
 from l1_gec.data.fce_loader import FCECorpusLoader
 from l1_gec.data.schema import LearnerRecord
-from l1_gec.data.splitting import split_records
+from l1_gec.data.splitting import split_fce_records_by_official_partition
 from l1_gec.models.experiment_utils import (
     create_experiment_dir,
     load_experiment_config,
@@ -274,15 +274,7 @@ def run_training(config_path: Path | str, data_path: Path | str, l1_name_in_corp
     records = loader.load()
     logger.info("Loaded %d records.", len(records))
 
-    data_cfg = _require(config, "data")
-    train_records, val_records, test_records = split_records(
-        records,
-        train_frac=_require(data_cfg, "train_split"),
-        val_frac=_require(data_cfg, "val_split"),
-        test_frac=_require(data_cfg, "test_split"),
-        seed=_require(data_cfg, "split_seed"),
-        stratify_by=data_cfg.get("stratify_by"),
-    )
+    train_records, val_records, test_records = split_fce_records_by_official_partition(records)
 
     model_cfg = _require(config, "model")
     checkpoint_name = _require(model_cfg, "base_checkpoint")
@@ -294,18 +286,6 @@ def run_training(config_path: Path | str, data_path: Path | str, l1_name_in_corp
 
     train_dataset = tokenize_records(train_records, tokenizer, task_prefix)
     val_dataset = tokenize_records(val_records, tokenizer, task_prefix)
-
-    # ============================================================
-    # QUICK TRAINING MODE (CPU development)
-    # ============================================================
-    train_dataset = train_dataset.select(range(min(1000, len(train_dataset))))
-    val_dataset = val_dataset.select(range(min(200, len(val_dataset))))
-
-    logger.info(
-         "Quick mode dataset: train=%d val=%d",
-         len(train_dataset),
-         len(val_dataset),
-)
 
     test_dataset = tokenize_records(test_records, tokenizer, task_prefix)
 
