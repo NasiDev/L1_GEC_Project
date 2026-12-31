@@ -5,7 +5,7 @@
 # docs/adr/0001-single-dockerfile-not-compose.md for why this is one image
 # rather than a multi-service docker-compose setup.
 
-FROM python:3.10-slim
+FROM python:3.11-slim
 
 LABEL maintainer="Nastaran Dadashrostami Sales <nastaran.dadashrostamisales@gmail.com>"
 LABEL description="Reproducible environment for l1-gec: L1-transfer-aware GEC research"
