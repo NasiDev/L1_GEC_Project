@@ -19,11 +19,11 @@ errant = pytest.importorskip("errant")
 
 from l1_gec.annotation.errant_wrapper import (  # noqa: E402
     annotate_pair,
+    annotate_record,
     category_distribution,
     load_annotator,
     map_errant_type_to_l1_category,
 )
-from l1_gec.annotation.errant_wrapper import annotate_record  # noqa: E402
 from l1_gec.data.schema import LearnerRecord  # noqa: E402
 
 
