@@ -236,7 +236,7 @@ def run_training(config_path: Path | str, data_path: Path | str, l1_name_in_corp
         to this repository — see ``data/README.md``).
     l1_name_in_corpus:
         Exact language-name string as it appears in the corpus (e.g.,
-        ``"Turkish"``) — see ``FCECorpusLoader`` and
+        ``"tr"``) — the verified Turkish L1 attribute value in FCE XML.
         ``inspect_xml_structure()`` in ``data/fce_loader.py``.
 
     Returns
@@ -362,7 +362,7 @@ def main() -> int:
         "--data-path", type=Path, required=True,
         help="Local path to your downloaded FCE corpus (not committed to this repo).",
     )
-    parser.add_argument("--l1-name", type=str, default="Turkish")
+    parser.add_argument("--l1-name", type=str, default="tr")
     args = parser.parse_args()
 
     try:
