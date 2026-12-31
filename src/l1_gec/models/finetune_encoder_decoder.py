@@ -282,7 +282,7 @@ def run_training(config_path: Path | str, data_path: Path | str, l1_name_in_corp
     records = loader.load()
     logger.info("Loaded %d records.", len(records))
 
-    train_records, val_records, test_records = split_fce_records_by_official_partition(records)
+    train_records, val_records, _test_records = split_fce_records_by_official_partition(records)
 
     model_cfg = _require(config, "model")
     checkpoint_name = _require(model_cfg, "base_checkpoint")
