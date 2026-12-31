@@ -33,6 +33,6 @@ data_source:
   citation: "Yannakoudakis, Briscoe & Medlock (2011)"
   loader_class: FCECorpusLoader
   subset_filter:
-    L1: "Turkish"
+    L1: "tr"
   license: "Free for research use"
   access_note: "See data/README.md for exact download and checksum verification steps."
