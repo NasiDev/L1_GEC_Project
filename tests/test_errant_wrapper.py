@@ -101,7 +101,9 @@ class TestAnnotatePairTurkishTransferPatterns:
     (docs/RESEARCH_SPEC.md, Section 4)."""
 
     def test_verb_form_error_produces_edits(self, annotator) -> None:
-        edits = annotate_pair(annotator, "I am go to school every day.", "I am going to school every day.")
+        edits = annotate_pair(
+            annotator, "I am go to school every day.", "I am going to school every day."
+        )
         assert len(edits) > 0
 
     def test_identical_sentences_produce_no_edits(self, annotator) -> None:

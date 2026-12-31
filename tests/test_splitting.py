@@ -55,8 +55,12 @@ class TestSplitRecordsBasic:
 
 class TestSplitRecordsStratification:
     def test_stratifies_proportionally_across_groups(self) -> None:
-        records = _make_records(10, "b1", cefr_level="B1") + _make_records(10, "b2", cefr_level="B2")
-        train, val, test = split_records(records, 0.7, 0.15, 0.15, seed=42, stratify_by="cefr_level")
+        records = _make_records(10, "b1", cefr_level="B1") + _make_records(
+            10, "b2", cefr_level="B2"
+        )
+        train, val, test = split_records(
+            records, 0.7, 0.15, 0.15, seed=42, stratify_by="cefr_level"
+        )
 
         b1_in_train = sum(1 for r in train if r.cefr_level == "B1")
         b2_in_train = sum(1 for r in train if r.cefr_level == "B2")
@@ -65,11 +69,15 @@ class TestSplitRecordsStratification:
 
     def test_missing_stratify_attribute_falls_back_gracefully(self) -> None:
         records = _make_records(20, "r", cefr_level=None)
-        train, val, test = split_records(records, 0.7, 0.15, 0.15, seed=42, stratify_by="cefr_level")
+        train, val, test = split_records(
+            records, 0.7, 0.15, 0.15, seed=42, stratify_by="cefr_level"
+        )
         assert len(train) + len(val) + len(test) == 20
 
     def test_stratify_by_none_does_single_split(self) -> None:
-        records = _make_records(10, "b1", cefr_level="B1") + _make_records(10, "b2", cefr_level="B2")
+        records = _make_records(10, "b1", cefr_level="B1") + _make_records(
+            10, "b2", cefr_level="B2"
+        )
         train, val, test = split_records(records, 0.7, 0.15, 0.15, seed=42, stratify_by=None)
         assert len(train) + len(val) + len(test) == 20
 

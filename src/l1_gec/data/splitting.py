@@ -115,7 +115,8 @@ def split_records(
             logger.debug(
                 "Stratum %r has only %d record(s); proportional split may be "
                 "degenerate (e.g., all going to one split).",
-                key, n,
+                key,
+                n,
             )
 
         train.extend(shuffled[:n_train])
@@ -132,7 +133,12 @@ def split_records(
 
     logger.info(
         "Split %d records into train=%d, val=%d, test=%d (stratify_by=%r, seed=%d).",
-        len(records), len(train), len(val), len(test), stratify_by, seed,
+        len(records),
+        len(train),
+        len(val),
+        len(test),
+        stratify_by,
+        seed,
     )
 
     return train, val, test
@@ -175,12 +181,19 @@ def split_fce_records_by_official_partition(
     empty = [name for name, rows in partitions.items() if not rows]
     if empty:
         raise SplitConfigError(f"Official FCE partition(s) empty for this L1: {empty}.")
-    group_sets = {name: {r.metadata["answer_group_id"] for r in rows}
-                  for name, rows in partitions.items()}
-    if (group_sets["train"] & group_sets["dev"] or
-            group_sets["train"] & group_sets["test"] or
-            group_sets["dev"] & group_sets["test"]):
+    group_sets = {
+        name: {r.metadata["answer_group_id"] for r in rows} for name, rows in partitions.items()
+    }
+    if (
+        group_sets["train"] & group_sets["dev"]
+        or group_sets["train"] & group_sets["test"]
+        or group_sets["dev"] & group_sets["test"]
+    ):
         raise SplitConfigError("Answer-level leakage detected across FCE partitions.")
-    logger.info("Official FCE split: train=%d, dev=%d, test=%d records.",
-                len(partitions["train"]), len(partitions["dev"]), len(partitions["test"]))
+    logger.info(
+        "Official FCE split: train=%d, dev=%d, test=%d records.",
+        len(partitions["train"]),
+        len(partitions["dev"]),
+        len(partitions["test"]),
+    )
     return partitions["train"], partitions["dev"], partitions["test"]

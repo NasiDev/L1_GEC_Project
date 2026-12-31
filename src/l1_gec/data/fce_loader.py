@@ -61,7 +61,9 @@ _INCORRECT_TAG = "i"
 _CORRECT_TAG = "c"
 _TEXT_TAG = "text"
 _ANSWER_TAG_PREFIX = "answer"
-_UNKNOWN_TAG = "unknown"  # seen in real files; semantics unconfirmed, not special-cased — see module docstring
+_UNKNOWN_TAG = (
+    "unknown"  # seen in real files; semantics unconfirmed, not special-cased — see module docstring
+)
 
 
 class FCEXMLStructureError(Exception):
@@ -161,8 +163,10 @@ def inspect_xml_structure(sample_path: Path | str) -> dict[str, list[str]]:
     print(f"--- XML structure inspection: {sample_path} ---")
     for tag, examples in sorted(tag_examples.items()):
         print(f"  <{tag}>  (attrs seen: {examples})")
-    print("--- Compare the above against _LEARNER_TAG / _L1_ATTRIBUTE / _ERROR_TAG / "
-          "_INCORRECT_TAG / _CORRECT_TAG / _TEXT_TAG constants in fce_loader.py ---")
+    print(
+        "--- Compare the above against _LEARNER_TAG / _L1_ATTRIBUTE / _ERROR_TAG / "
+        "_INCORRECT_TAG / _CORRECT_TAG / _TEXT_TAG constants in fce_loader.py ---"
+    )
 
     return tag_examples
 
@@ -244,7 +248,9 @@ class FCECorpusLoader(BaseLearnerCorpusLoader):
             logger.info(
                 "Document '%s' contains %d <%s> element(s), not specially handled "
                 "by this parser — see module docstring.",
-                xml_path.stem, unknown_count, _UNKNOWN_TAG,
+                xml_path.stem,
+                unknown_count,
+                _UNKNOWN_TAG,
             )
 
         records: list[LearnerRecord] = []
@@ -261,9 +267,7 @@ class FCECorpusLoader(BaseLearnerCorpusLoader):
             if not answer_elements:
                 continue
 
-            script_learners = [
-                child for child in script_elem if child.tag == _LEARNER_TAG
-            ]
+            script_learners = [child for child in script_elem if child.tag == _LEARNER_TAG]
             if len(script_learners) != 1:
                 raise FCEXMLStructureError(
                     f"Expected exactly one direct <{_LEARNER_TAG}> child in script "
@@ -279,9 +283,7 @@ class FCECorpusLoader(BaseLearnerCorpusLoader):
                 )
 
             script_l1 = learner_elem.attrib[_L1_ATTRIBUTE].strip().lower()
-            is_matching_script = (
-                script_l1 == self.l1_name_in_corpus.strip().lower()
-            )
+            is_matching_script = script_l1 == self.l1_name_in_corpus.strip().lower()
             if is_matching_script:
                 matching_script_count += 1
 
@@ -296,17 +298,15 @@ class FCECorpusLoader(BaseLearnerCorpusLoader):
                 answer_group_id = f"{xml_path.name}::a{answer_idx}"
 
                 for para_idx, para_elem in enumerate(answer_elem.iter(_TEXT_TAG)):
-                    source_para = normalize_whitespace(
-                        _extract_text(para_elem, "source")
-                    )
-                    target_para = normalize_whitespace(
-                        _extract_text(para_elem, "target")
-                    )
+                    source_para = normalize_whitespace(_extract_text(para_elem, "source"))
+                    target_para = normalize_whitespace(_extract_text(para_elem, "target"))
 
                     if not source_para or not target_para:
                         logger.debug(
                             "Skipping empty paragraph (doc=%s, answer=%d, para=%d).",
-                            xml_path.stem, answer_idx, para_idx,
+                            xml_path.stem,
+                            answer_idx,
+                            para_idx,
                         )
                         continue
 
@@ -328,12 +328,14 @@ class FCECorpusLoader(BaseLearnerCorpusLoader):
                             "Sentence count mismatch after segmentation (doc=%s, "
                             "answer=%d, para=%d): %d source vs %d target sentences. "
                             "Falling back to one paragraph-level record.",
-                            xml_path.stem, answer_idx, para_idx,
-                            len(source_sentences), len(target_sentences),
+                            xml_path.stem,
+                            answer_idx,
+                            para_idx,
+                            len(source_sentences),
+                            len(target_sentences),
                         )
                         record_id = (
-                            f"fce_{self.l1_code}_{xml_path.stem}"
-                            f"_a{answer_idx}_p{para_idx}"
+                            f"fce_{self.l1_code}_{xml_path.stem}" f"_a{answer_idx}_p{para_idx}"
                         )
                         records.append(
                             LearnerRecord(
@@ -371,9 +373,10 @@ class FCECorpusLoader(BaseLearnerCorpusLoader):
 
         if matching_script_count > 0 and matching_answer_count == 0:
             logger.warning(
-                "Found %d script(s) matching L1=%r in '%s', but none contained "
-                "answer elements.",
-                matching_script_count, self.l1_name_in_corpus, xml_path,
+                "Found %d script(s) matching L1=%r in '%s', but none contained " "answer elements.",
+                matching_script_count,
+                self.l1_name_in_corpus,
+                xml_path,
             )
 
         return records
@@ -413,7 +416,9 @@ class FCECorpusLoader(BaseLearnerCorpusLoader):
         xml_files = self._iter_xml_files()
         logger.info(
             "Found %d XML file(s) under '%s'; filtering for L1=%r.",
-            len(xml_files), self.source_path, self.l1_name_in_corpus,
+            len(xml_files),
+            self.source_path,
+            self.l1_name_in_corpus,
         )
 
         all_records: list[LearnerRecord] = []
@@ -427,7 +432,8 @@ class FCECorpusLoader(BaseLearnerCorpusLoader):
                 structure_error_count += 1
                 logger.warning(
                     "Schema-structure error in '%s', skipping this document: %s",
-                    xml_path, exc,
+                    xml_path,
+                    exc,
                 )
                 continue
 
@@ -438,13 +444,16 @@ class FCECorpusLoader(BaseLearnerCorpusLoader):
         logger.info(
             "Loaded %d record(s) from %d matching document(s) out of %d total files "
             "(%d file(s) skipped due to structure errors).",
-            len(all_records), matched_documents, len(xml_files), structure_error_count,
+            len(all_records),
+            matched_documents,
+            len(xml_files),
+            structure_error_count,
         )
 
         if xml_files and structure_error_count == len(xml_files):
             raise FCEXMLStructureError(
                 f"All {len(xml_files)} file(s) under '{self.source_path}' were missing "
-                f"a <{_LEARNER_TAG} {_L1_ATTRIBUTE}=\"...\"> element. This strongly "
+                f'a <{_LEARNER_TAG} {_L1_ATTRIBUTE}="..."> element. This strongly '
                 "suggests this parser's tag-name assumptions (see fce_loader.py module "
                 "docstring) do not match your actual corpus. Run inspect_xml_structure() "
                 "on one of your real files before proceeding."
@@ -456,8 +465,10 @@ class FCECorpusLoader(BaseLearnerCorpusLoader):
                 "either (a) the corpus subset you downloaded does not include this "
                 "L1, or (b) the code does not match exactly — run "
                 "inspect_xml_structure() on a sample file to check the exact "
-                "value used in <%s %s=\"...\">.",
-                self.l1_name_in_corpus, _LEARNER_TAG, _L1_ATTRIBUTE,
+                'value used in <%s %s="...">.',
+                self.l1_name_in_corpus,
+                _LEARNER_TAG,
+                _L1_ATTRIBUTE,
             )
         return all_records
 
@@ -487,7 +498,8 @@ class FCECorpusLoader(BaseLearnerCorpusLoader):
             logger.warning(
                 "Checksum mismatch: expected %s, got %s. Data may differ from "
                 "the version used to produce previously reported results.",
-                expected_sha256, actual,
+                expected_sha256,
+                actual,
             )
         return matches
 

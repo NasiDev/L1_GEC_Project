@@ -93,7 +93,9 @@ def compute_prf_from_edit_sets(
         )
 
     tp = fp = fn = 0
-    for hyp_edits, gold_edits in zip(hypothesis_edits_per_sentence, gold_edits_per_sentence, strict=True):
+    for hyp_edits, gold_edits in zip(
+        hypothesis_edits_per_sentence, gold_edits_per_sentence, strict=True
+    ):
         hyp_keys = {_edit_key(e, match_type) for e in hyp_edits}
         gold_keys = {_edit_key(e, match_type) for e in gold_edits}
 
@@ -104,13 +106,17 @@ def compute_prf_from_edit_sets(
     precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
     recall = tp / (tp + fn) if (tp + fn) > 0 else 0.0
 
-    beta_sq = 0.5 ** 2
+    beta_sq = 0.5**2
     denom = beta_sq * precision + recall
     f0_5 = (1 + beta_sq) * precision * recall / denom if denom > 0 else 0.0
 
     return PRFScore(
-        precision=precision, recall=recall, f0_5=f0_5,
-        true_positives=tp, false_positives=fp, false_negatives=fn,
+        precision=precision,
+        recall=recall,
+        f0_5=f0_5,
+        true_positives=tp,
+        false_positives=fp,
+        false_negatives=fn,
     )
 
 
@@ -142,8 +148,7 @@ def compute_prf_per_category(
             for edits in hypothesis_edits_per_sentence
         ]
         filtered_gold = [
-            [e for e in edits if e.l1_category == category]
-            for edits in gold_edits_per_sentence
+            [e for e in edits if e.l1_category == category] for edits in gold_edits_per_sentence
         ]
         scores[category] = compute_prf_from_edit_sets(filtered_hyp, filtered_gold)
 
@@ -186,10 +191,12 @@ def evaluate_predictions(
     from l1_gec.annotation.errant_wrapper import annotate_pair
 
     hyp_edits_per_sentence = [
-        annotate_pair(annotator, src, hyp) for src, hyp in zip(source_texts, hypothesis_texts, strict=True)
+        annotate_pair(annotator, src, hyp)
+        for src, hyp in zip(source_texts, hypothesis_texts, strict=True)
     ]
     gold_edits_per_sentence = [
-        annotate_pair(annotator, src, ref) for src, ref in zip(source_texts, reference_texts, strict=True)
+        annotate_pair(annotator, src, ref)
+        for src, ref in zip(source_texts, reference_texts, strict=True)
     ]
 
     overall = compute_prf_from_edit_sets(hyp_edits_per_sentence, gold_edits_per_sentence)
@@ -197,6 +204,9 @@ def evaluate_predictions(
 
     logger.info(
         "Evaluated %d sentences: overall P=%.3f R=%.3f F0.5=%.3f",
-        len(source_texts), overall.precision, overall.recall, overall.f0_5,
+        len(source_texts),
+        overall.precision,
+        overall.recall,
+        overall.f0_5,
     )
     return overall, per_category

@@ -21,7 +21,6 @@ from l1_gec.reporting.report_generator import (
     render_comparison_table_markdown,
 )
 
-
 SYNTHETIC_LOG_HISTORY = [
     {"epoch": 1, "loss": 2.5},
     {"epoch": 1, "eval_loss": 2.3},
@@ -116,8 +115,12 @@ class TestRenderBootstrapSummaryMarkdown:
     def test_multiple_comparisons_all_rendered(self) -> None:
         from l1_gec.evaluation.bootstrap_significance import BootstrapResult
 
-        r1 = BootstrapResult(observed_difference=0.1, ci_lower=-0.05, ci_upper=0.25, n_iterations=1000)
-        r2 = BootstrapResult(observed_difference=-0.2, ci_lower=-0.4, ci_upper=-0.05, n_iterations=1000)
+        r1 = BootstrapResult(
+            observed_difference=0.1, ci_lower=-0.05, ci_upper=0.25, n_iterations=1000
+        )
+        r2 = BootstrapResult(
+            observed_difference=-0.2, ci_lower=-0.4, ci_upper=-0.05, n_iterations=1000
+        )
         rendered = render_bootstrap_summary_markdown({"a vs b": r1, "a vs c": r2})
         assert "a vs b" in rendered
         assert "a vs c" in rendered

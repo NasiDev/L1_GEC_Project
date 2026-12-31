@@ -14,8 +14,14 @@ from l1_gec.evaluation.bootstrap_significance import bootstrap_f0_5_difference
 
 def _edit(o_start=1, c_str="is", errant_type="R:VERB:SVA", l1_category="other"):
     return EditAnnotation(
-        o_start=o_start, o_end=o_start + 1, o_str="x", c_start=0, c_end=0,
-        c_str=c_str, errant_type=errant_type, l1_category=l1_category,
+        o_start=o_start,
+        o_end=o_start + 1,
+        o_str="x",
+        c_start=0,
+        c_end=0,
+        c_str=c_str,
+        errant_type=errant_type,
+        l1_category=l1_category,
     )
 
 

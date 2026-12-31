@@ -60,9 +60,7 @@ def build_prompt(
 
     example_blocks = []
     for example_src, example_tgt in few_shot_examples:
-        example_blocks.append(
-            f"{prompt_template.format(source_text=example_src)}\n{example_tgt}"
-        )
+        example_blocks.append(f"{prompt_template.format(source_text=example_src)}\n{example_tgt}")
 
     prompt = "\n\n".join(example_blocks) + "\n\n" + prompt_template.format(source_text=source_text)
     return prompt
@@ -93,7 +91,7 @@ def extract_correction(raw_generation: str, prompt: str) -> str:
         model output before trusting it at scale.
     """
     if raw_generation.startswith(prompt):
-        return raw_generation[len(prompt):].strip()
+        return raw_generation[len(prompt) :].strip()
     return raw_generation.strip()
 
 

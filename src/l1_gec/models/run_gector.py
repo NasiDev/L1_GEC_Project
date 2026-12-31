@@ -126,17 +126,21 @@ def run_gector_inference(
     """
     from gector import predict
 
-    model, tokenizer, encode_fn, decode_fn, _device = load_gector_model(
-        checkpoint, verb_vocab_path
-    )
+    model, tokenizer, encode_fn, decode_fn, _device = load_gector_model(checkpoint, verb_vocab_path)
 
     source_texts = [r.source_text for r in records]
     logger.info("Running GECToR inference on %d records...", len(source_texts))
 
     corrected = predict(
-        model, tokenizer, source_texts, encode_fn, decode_fn,
-        keep_confidence=0.0, min_error_prob=0.0,
-        n_iteration=n_iteration, batch_size=batch_size,
+        model,
+        tokenizer,
+        source_texts,
+        encode_fn,
+        decode_fn,
+        keep_confidence=0.0,
+        min_error_prob=0.0,
+        n_iteration=n_iteration,
+        batch_size=batch_size,
     )
 
     logger.info("GECToR inference complete.")

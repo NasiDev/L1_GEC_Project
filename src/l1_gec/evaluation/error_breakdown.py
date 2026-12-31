@@ -56,16 +56,18 @@ def build_comparison_table(
         category_scores = system_category_scores[system_name]
         for category in sorted(category_scores):
             score = category_scores[category]
-            rows.append({
-                "system": system_name,
-                "category": category,
-                "precision": score.precision,
-                "recall": score.recall,
-                "f0_5": score.f0_5,
-                "true_positives": score.true_positives,
-                "false_positives": score.false_positives,
-                "false_negatives": score.false_negatives,
-            })
+            rows.append(
+                {
+                    "system": system_name,
+                    "category": category,
+                    "precision": score.precision,
+                    "recall": score.recall,
+                    "f0_5": score.f0_5,
+                    "true_positives": score.true_positives,
+                    "false_positives": score.false_positives,
+                    "false_negatives": score.false_negatives,
+                }
+            )
 
     return rows
 
@@ -102,8 +104,7 @@ def find_weakest_category_per_system(
     weakest: dict[str, tuple[str, float]] = {}
     for system_name, category_scores in system_category_scores.items():
         scoreable = {
-            cat: score for cat, score in category_scores.items()
-            if cat not in exclude_categories
+            cat: score for cat, score in category_scores.items() if cat not in exclude_categories
         }
         if not scoreable:
             continue
@@ -135,8 +136,14 @@ def write_comparison_table_csv(
     resolved_path.parent.mkdir(parents=True, exist_ok=True)
 
     fieldnames = [
-        "system", "category", "precision", "recall", "f0_5",
-        "true_positives", "false_positives", "false_negatives",
+        "system",
+        "category",
+        "precision",
+        "recall",
+        "f0_5",
+        "true_positives",
+        "false_positives",
+        "false_negatives",
     ]
     with resolved_path.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)

@@ -51,11 +51,11 @@ logger = logging.getLogger(__name__)
 # manual-validation sample (Step 3, Week 2 of the milestone plan) is for —
 # do not treat this mapping as ground truth without that spot-check.
 ERRANT_TO_L1_CATEGORY: dict[str, str] = {
-    "DET": "article_omission",           # approximation — see caveat above
+    "DET": "article_omission",  # approximation — see caveat above
     "PREP": "preposition_substitution",
     "WO": "word_order_transfer",
-    "SPELL": "spelling",                  # control category
-    "PUNCT": "punctuation",               # control category
+    "SPELL": "spelling",  # control category
+    "PUNCT": "punctuation",  # control category
 }
 
 # Edit types not in ERRANT_TO_L1_CATEGORY (e.g., VERB:TENSE, VERB:SVA, NOUN:NUM,
@@ -158,6 +158,7 @@ def _print_diagnostics(context: str) -> None:
 
     try:
         import spacy
+
         print(f"spacy.__version__: {spacy.__version__}", file=sys.stderr)
         print(f"spacy imported from: {getattr(spacy, '__file__', '<unknown>')}", file=sys.stderr)
     except Exception as exc:  # noqa: BLE001 — diagnostic context, must not itself crash
@@ -165,6 +166,7 @@ def _print_diagnostics(context: str) -> None:
 
     try:
         import errant
+
         print(f"errant.__version__: {getattr(errant, '__version__', '<unknown>')}", file=sys.stderr)
         print(f"errant imported from: {getattr(errant, '__file__', '<unknown>')}", file=sys.stderr)
     except Exception as exc:  # noqa: BLE001
@@ -172,6 +174,7 @@ def _print_diagnostics(context: str) -> None:
 
     try:
         import en_core_web_sm
+
         print(
             f"en_core_web_sm imported from: {getattr(en_core_web_sm, '__file__', '<unknown>')}",
             file=sys.stderr,
@@ -184,7 +187,9 @@ def _print_diagnostics(context: str) -> None:
     print("=" * 70 + "\n", file=sys.stderr)
 
 
-def load_annotator(lang: str = "en"):  # noqa: ANN201 — return type is errant.Annotator, an optional dependency
+def load_annotator(
+    lang: str = "en",
+):  # noqa: ANN201 — return type is errant.Annotator, an optional dependency
     """Load an ERRANT annotator.
 
     No exception wrapping of any kind. Every failure prints a full
@@ -226,9 +231,7 @@ def load_annotator(lang: str = "en"):  # noqa: ANN201 — return type is errant.
         _print_diagnostics(f"errant.load({lang!r}, nlp=...) raised")
         raise
 
-    logger.info(
-        "Loaded ERRANT annotator for lang=%r using spaCy model %r.", lang, spacy_model_name
-    )
+    logger.info("Loaded ERRANT annotator for lang=%r using spaCy model %r.", lang, spacy_model_name)
     return annotator
 
 
@@ -253,7 +256,9 @@ def _edit_to_annotation(edit) -> EditAnnotation:  # noqa: ANN001 — edit is err
     )
 
 
-def annotate_pair(annotator, source_text: str, target_text: str) -> list[EditAnnotation]:  # noqa: ANN001
+def annotate_pair(
+    annotator, source_text: str, target_text: str
+) -> list[EditAnnotation]:  # noqa: ANN001
     """Extract and classify edits between one source/target sentence pair.
 
     Parameters
@@ -272,9 +277,7 @@ def annotate_pair(annotator, source_text: str, target_text: str) -> list[EditAnn
     cor_doc = annotator.parse(target_text)
     raw_edits = annotator.annotate(orig_doc, cor_doc)
 
-    return [
-        _edit_to_annotation(edit) for edit in raw_edits if edit.type != "noop"
-    ]
+    return [_edit_to_annotation(edit) for edit in raw_edits if edit.type != "noop"]
 
 
 def annotate_record(annotator, record: LearnerRecord) -> AnnotatedRecord:  # noqa: ANN001
@@ -283,7 +286,9 @@ def annotate_record(annotator, record: LearnerRecord) -> AnnotatedRecord:  # noq
     return AnnotatedRecord(record=record, edits=edits)
 
 
-def annotate_records(annotator, records: list[LearnerRecord]) -> list[AnnotatedRecord]:  # noqa: ANN001
+def annotate_records(
+    annotator, records: list[LearnerRecord]
+) -> list[AnnotatedRecord]:  # noqa: ANN001
     """Annotate a batch of records, logging progress every 25 records.
 
     Parameters

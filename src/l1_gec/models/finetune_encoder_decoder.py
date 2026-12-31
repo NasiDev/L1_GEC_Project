@@ -359,7 +359,9 @@ def main() -> int:
         "--config", type=Path, default=Path("configs/experiment_configs/finetune_t5.yaml")
     )
     parser.add_argument(
-        "--data-path", type=Path, required=True,
+        "--data-path",
+        type=Path,
+        required=True,
         help="Local path to your downloaded FCE corpus (not committed to this repo).",
     )
     parser.add_argument("--l1-name", type=str, default="tr")

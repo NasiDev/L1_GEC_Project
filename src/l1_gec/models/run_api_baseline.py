@@ -104,7 +104,8 @@ def run_api_baseline_inference(
         logger.warning(
             "Requested %d records but cost_control.max_requests=%d; "
             "truncating to avoid exceeding the configured budget.",
-            len(records), max_requests,
+            len(records),
+            max_requests,
         )
         records = records[:max_requests]
 
