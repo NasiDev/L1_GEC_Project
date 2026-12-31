@@ -93,7 +93,7 @@ def compute_prf_from_edit_sets(
         )
 
     tp = fp = fn = 0
-    for hyp_edits, gold_edits in zip(hypothesis_edits_per_sentence, gold_edits_per_sentence):
+    for hyp_edits, gold_edits in zip(hypothesis_edits_per_sentence, gold_edits_per_sentence, strict=True):
         hyp_keys = {_edit_key(e, match_type) for e in hyp_edits}
         gold_keys = {_edit_key(e, match_type) for e in gold_edits}
 
@@ -186,10 +186,10 @@ def evaluate_predictions(
     from l1_gec.annotation.errant_wrapper import annotate_pair
 
     hyp_edits_per_sentence = [
-        annotate_pair(annotator, src, hyp) for src, hyp in zip(source_texts, hypothesis_texts)
+        annotate_pair(annotator, src, hyp) for src, hyp in zip(source_texts, hypothesis_texts, strict=True)
     ]
     gold_edits_per_sentence = [
-        annotate_pair(annotator, src, ref) for src, ref in zip(source_texts, reference_texts)
+        annotate_pair(annotator, src, ref) for src, ref in zip(source_texts, reference_texts, strict=True)
     ]
 
     overall = compute_prf_from_edit_sets(hyp_edits_per_sentence, gold_edits_per_sentence)
