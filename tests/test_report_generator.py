@@ -1,3 +1,7 @@
+# Ruff I001 repeatedly flags this valid first-party import block.
+# Keep imports explicit and scope the suppression to this test module.
+# ruff: noqa: I001
+
 """Unit tests for l1_gec.reporting.report_generator.
 
 Uses hand-constructed synthetic log_history data, structurally matching what
@@ -6,10 +10,6 @@ has been trained yet — see IMPLEMENTATION_STATUS.md). These tests were
 executed during development, since matplotlib (unlike torch/transformers)
 is available in the dev sandbox.
 """
-
-# Ruff I001 repeatedly flags this valid first-party import block.
-# Keep imports explicit and scope the suppression to this test module.
-# ruff: noqa: I001
 
 from __future__ import annotations
 
