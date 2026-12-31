@@ -1,50 +1,39 @@
 """Concrete data loader for the FCE Public Corpus (Yannakoudakis et al., 2011).
 
-SCHEMA — confirmed against a real corpus file (not guessed)
-----------------------------------------------------------------
-An earlier version of this parser assumed a `<language>` tag and `<NS>` edit
-markup, based on documented literature rather than a real file (the licensed
-corpus could not be inspected while building this module originally). That
-assumption was WRONG. The real schema, confirmed via `inspect_xml_structure()`
-run against an actual downloaded corpus file, is:
+CONFIRMED FCE XML STRUCTURE
+---------------------------
+The real corpus files inspected for this project use the following hierarchy.
+Each <script> has one <learner>, a <results> element, and one or more
+<answer*> elements. Answers belong to the script that contains them; they are
+NOT siblings of <script> at the corpus root.
 
-  <train> (or <dev> / <test>, matching the corpus's train/dev/test file
-           organization — root element)
+  <train> (or <dev> / <test>)
     <script>
-      <learner l1="ca" .../>          <!-- L1 is an ATTRIBUTE, not a tag's text -->
-      <text>
-        ... <e type="..."><i>original text</i><c>correction</c></e> ...
-      </text>
-      <eval>
-        <results>...</results>
-      </eval>
+      <learner l1="tr" .../>          <!-- L1 is an ATTRIBUTE -->
+      <results s="19"/>
+      <answer q="1">
+        <text>
+          ... <e type="..."><i>original</i><c>correction</c></e> ...
+        </text>
+      </answer>
+      <answer q="3">...</answer>
     </script>
-    <answer> ... </answer>            <!-- may repeat -->
+    <script>...</script>
   </train>
 
-where `<e>` marks an annotated edit (was incorrectly assumed to be `<NS>`),
-`<i>` holds the original (incorrect) text (absent for pure insertions), and
-`<c>` holds the corrected text (absent for pure deletions) — the `<i>`/`<c>`
-semantics themselves were correct in the original assumption; only the
-wrapper tag name (`<e>`, not `<NS>`), the language mechanism (`<learner
-l1="...">` attribute, not a `<language>` tag), and the text-block tag
-(`<text>`, not `<p>`) were wrong.
+The Turkish L1 attribute value confirmed in the downloaded corpus is "tr".
+The internal project/profile code remains "tur"; these are different fields:
+l1_name_in_corpus="tr" selects corpus XML, while l1_code="tur" labels records.
 
-An `<unknown>` tag also appears in real files; its exact semantics are not
-yet confirmed (possibly marking unclassifiable errors, parallel to `<e>`).
-It is NOT treated specially here — deliberately, since guessing its
-behavior would repeat the exact mistake this schema correction is fixing.
-If it turns out to matter, `_parse_single_document` logs its presence so
-that's visible rather than silently mishandled; see the `TODO` comment there.
+<e> marks an annotated edit, <i> holds the original (incorrect) text
+(absent for pure insertions), and <c> holds the corrected text (absent for
+pure deletions). An <unknown> tag also appears in real files; its exact
+semantics are not confirmed and it is deliberately not special-cased.
 
-**`l1_name_in_corpus` now means something different than before:** match
-against `<learner l1="...">`'s attribute VALUE (a short code, e.g. `"ca"`
-for Catalan in the confirmed example) — not a full language name like
-`"Turkish"`. Any code that calls this loader with `l1_name_in_corpus="Turkish"`
-needs that value changed to the actual short code used for Turkish in your
-corpus — check a real Turkish-L1 file's `<learner l1="...">` attribute to
-find it; this project does not currently know that exact code, since the
-only confirmed example seen so far was Catalan (`"ca"`).
+Parsing is scoped to each <script>: only answers belonging to a script whose
+single <learner l1="..."> matches l1_name_in_corpus are loaded. This prevents
+answers from other L1 populations in the same XML file from entering the
+selected dataset.
 """
 
 from __future__ import annotations
@@ -64,6 +53,7 @@ logger = logging.getLogger(__name__)
 # inspect_xml_structure() — see module docstring for the correction history.
 # Centralized here (not scattered through parsing logic) so any future
 # schema surprise requires editing only these constants.
+_SCRIPT_TAG = "script"
 _LEARNER_TAG = "learner"
 _L1_ATTRIBUTE = "l1"
 _ERROR_TAG = "e"
@@ -195,21 +185,16 @@ class FCECorpusLoader(BaseLearnerCorpusLoader):
         Parameters
         ----------
         source_path:
-            Path to a directory containing FCE corpus XML files (one file
-            per exam script), or a single XML file.
+            Path to a directory containing FCE corpus XML files (each file
+            may contain multiple scripts), or a single XML file.
         l1_code:
             ISO 639-3 code for the target L1, matching a
             ``configs/l1_profiles/*.yaml`` entry (e.g., ``"tur"``).
         l1_name_in_corpus:
             The exact value of the corpus's ``<learner l1="...">`` attribute
-            for the target L1 (e.g., ``"ca"`` was confirmed for Catalan in
-            a real sample file). This is a short code, NOT a full language
-            name — an earlier version of this parameter expected a full
-            name like ``"Turkish"`` matched against a ``<language>`` tag's
-            text; that assumption was wrong and has been corrected (see
-            module docstring). Check a real file for your target L1 via
-            ``inspect_xml_structure()`` to find its exact code before
-            trusting a guessed value here.
+            for the target L1. The real Turkish corpus value verified for
+            this project is ``"tr"``; the internal ``l1_code`` remains
+            ``"tur"``. This is a corpus code, not a full language name.
         """
         super().__init__(source_path, l1_code)
         self.l1_name_in_corpus = l1_name_in_corpus
@@ -227,9 +212,11 @@ class FCECorpusLoader(BaseLearnerCorpusLoader):
         raise FileNotFoundError(f"Source path does not exist: '{self.source_path}'")
 
     def _parse_single_document(self, xml_path: Path) -> list[LearnerRecord]:
-        """Parse one exam-script XML file into sentence-level LearnerRecords
-        for answers matching ``self.l1_name_in_corpus``, or an empty list if
-        the document's L1 doesn't match or contains no text blocks.
+        """Parse one FCE XML file, loading only answers from matching-L1 scripts.
+
+        The learner and its answers are associated through their containing
+        <script> element. Answer indices are global within the XML file so
+        record and answer-group identifiers remain unique across scripts.
         """
         try:
             tree = ET.parse(xml_path)
@@ -238,33 +225,22 @@ class FCECorpusLoader(BaseLearnerCorpusLoader):
             return []
 
         root = tree.getroot()
-        learner_elements = [
-          elem for elem in root.iter(_LEARNER_TAG)
-         if _L1_ATTRIBUTE in elem.attrib
-]
+        script_elements = list(root.iter(_SCRIPT_TAG))
+        if not script_elements:
+            raise FCEXMLStructureError(
+                f"No <{_SCRIPT_TAG}> elements found in '{xml_path}'. "
+                "Expected FCE scripts containing learner and answer elements."
+            )
 
+        learner_elements = list(root.iter(_LEARNER_TAG))
         if not learner_elements:
             raise FCEXMLStructureError(
-                f"No <{_LEARNER_TAG} {_L1_ATTRIBUTE}=\"...\"> element found in "
-                f"'{xml_path}'. Run inspect_xml_structure() on this file to check "
-                "the actual tag/attribute names against this loader's assumptions."
-        )
-
-        matching_learners = [
-             elem for elem in learner_elements
-             if elem.attrib[_L1_ATTRIBUTE].strip().lower()
-             == self.l1_name_in_corpus.strip().lower()
-]
-
-        if not matching_learners:
-             return []  # This XML file contains no learner with the requested L1.
+                f"No <{_LEARNER_TAG}> element found in '{xml_path}'. "
+                "Expected one learner element inside each script containing answers."
+            )
 
         unknown_count = sum(1 for _ in root.iter(_UNKNOWN_TAG))
         if unknown_count:
-            # See module docstring: <unknown>'s semantics aren't confirmed,
-            # so it isn't special-cased — but its presence is logged rather
-            # than silently ignored, in case it turns out to matter (e.g.,
-            # if it wraps additional <i>/<c> edits not captured below).
             logger.info(
                 "Document '%s' contains %d <%s> element(s), not specially handled "
                 "by this parser — see module docstring.",
@@ -272,73 +248,133 @@ class FCECorpusLoader(BaseLearnerCorpusLoader):
             )
 
         records: list[LearnerRecord] = []
-        answer_elements = [
-            child for child in root.iter() if child.tag.startswith(_ANSWER_TAG_PREFIX)
-        ]
-        if not answer_elements:
-            logger.warning(
-                "No '<%s*>' elements found in '%s' despite matching L1 %r; "
-                "document contributes zero records.",
-                _ANSWER_TAG_PREFIX, xml_path, self.l1_name_in_corpus,
+        next_answer_idx = 0
+        matching_script_count = 0
+        matching_answer_count = 0
+
+        for script_idx, script_elem in enumerate(script_elements):
+            answer_elements = [
+                elem
+                for elem in script_elem.iter()
+                if elem is not script_elem and elem.tag.startswith(_ANSWER_TAG_PREFIX)
+            ]
+            if not answer_elements:
+                continue
+
+            script_learners = [
+                child for child in script_elem if child.tag == _LEARNER_TAG
+            ]
+            if len(script_learners) != 1:
+                raise FCEXMLStructureError(
+                    f"Expected exactly one direct <{_LEARNER_TAG}> child in script "
+                    f"{script_idx} of '{xml_path}', found {len(script_learners)}. "
+                    "Cannot safely associate this script's answers with an L1."
+                )
+
+            learner_elem = script_learners[0]
+            if _L1_ATTRIBUTE not in learner_elem.attrib:
+                raise FCEXMLStructureError(
+                    f"Script {script_idx} in '{xml_path}' has a <{_LEARNER_TAG}> "
+                    f"element without the required {_L1_ATTRIBUTE!r} attribute."
+                )
+
+            script_l1 = learner_elem.attrib[_L1_ATTRIBUTE].strip().lower()
+            is_matching_script = (
+                script_l1 == self.l1_name_in_corpus.strip().lower()
             )
-            return records
+            if is_matching_script:
+                matching_script_count += 1
 
-        for answer_idx, answer_elem in enumerate(answer_elements):
-            for para_idx, para_elem in enumerate(answer_elem.iter(_TEXT_TAG)):
-                source_para = normalize_whitespace(_extract_text(para_elem, "source"))
-                target_para = normalize_whitespace(_extract_text(para_elem, "target"))
+            for answer_elem in answer_elements:
+                answer_idx = next_answer_idx
+                next_answer_idx += 1
 
-                if not source_para or not target_para:
-                    logger.debug(
-                        "Skipping empty paragraph (doc=%s, answer=%d, para=%d).",
-                        xml_path.stem, answer_idx, para_idx,
-                    )
+                if not is_matching_script:
                     continue
 
-                source_sentences = segment_into_sentences(source_para)
-                target_sentences = segment_into_sentences(target_para)
+                matching_answer_count += 1
+                answer_group_id = f"{xml_path.name}::a{answer_idx}"
 
-                if len(source_sentences) != len(target_sentences):
-                    # Sentence-level alignment between the two independently-
-                    # segmented sequences cannot be assumed to line up 1:1
-                    # when an edit adds/removes sentence-ending punctuation.
-                    # We fall back to a single paragraph-level record rather
-                    # than silently mis-aligning sentences (see docs/adr —
-                    # this failure mode should be logged and rare, not hidden).
-                    logger.warning(
-                        "Sentence count mismatch after segmentation (doc=%s, "
-                        "answer=%d, para=%d): %d source vs %d target sentences. "
-                        "Falling back to one paragraph-level record.",
-                        xml_path.stem, answer_idx, para_idx,
-                        len(source_sentences), len(target_sentences),
+                for para_idx, para_elem in enumerate(answer_elem.iter(_TEXT_TAG)):
+                    source_para = normalize_whitespace(
+                        _extract_text(para_elem, "source")
                     )
-                    record_id = f"fce_{self.l1_code}_{xml_path.stem}_a{answer_idx}_p{para_idx}"
-                    records.append(
-                        LearnerRecord(
-                            record_id=record_id,
-                            l1_code=self.l1_code,
-                            source_text=source_para,
-                            target_text=target_para,
-                            metadata={"granularity": "paragraph", "source_file": xml_path.name},
-                        )
+                    target_para = normalize_whitespace(
+                        _extract_text(para_elem, "target")
                     )
-                    continue
 
-                for sent_idx, (src_sent, tgt_sent) in enumerate(
-                    zip(source_sentences, target_sentences)
-                ):
-                    record_id = (
-                        f"fce_{self.l1_code}_{xml_path.stem}_a{answer_idx}_p{para_idx}_s{sent_idx}"
-                    )
-                    records.append(
-                        LearnerRecord(
-                            record_id=record_id,
-                            l1_code=self.l1_code,
-                            source_text=src_sent,
-                            target_text=tgt_sent,
-                            metadata={"granularity": "sentence", "source_file": xml_path.name},
+                    if not source_para or not target_para:
+                        logger.debug(
+                            "Skipping empty paragraph (doc=%s, answer=%d, para=%d).",
+                            xml_path.stem, answer_idx, para_idx,
                         )
-                    )
+                        continue
+
+                    source_sentences = segment_into_sentences(source_para)
+                    target_sentences = segment_into_sentences(target_para)
+
+                    metadata_base = {
+                        "source_file": xml_path.name,
+                        "answer_idx": answer_idx,
+                        "answer_group_id": answer_group_id,
+                    }
+
+                    if len(source_sentences) != len(target_sentences):
+                        # Independently segmented source/target sequences may not
+                        # align 1:1 when an edit changes sentence-ending punctuation.
+                        # Preserve the paragraph as one record rather than silently
+                        # creating incorrect sentence pairs.
+                        logger.warning(
+                            "Sentence count mismatch after segmentation (doc=%s, "
+                            "answer=%d, para=%d): %d source vs %d target sentences. "
+                            "Falling back to one paragraph-level record.",
+                            xml_path.stem, answer_idx, para_idx,
+                            len(source_sentences), len(target_sentences),
+                        )
+                        record_id = (
+                            f"fce_{self.l1_code}_{xml_path.stem}"
+                            f"_a{answer_idx}_p{para_idx}"
+                        )
+                        records.append(
+                            LearnerRecord(
+                                record_id=record_id,
+                                l1_code=self.l1_code,
+                                source_text=source_para,
+                                target_text=target_para,
+                                metadata={
+                                    **metadata_base,
+                                    "granularity": "paragraph",
+                                },
+                            )
+                        )
+                        continue
+
+                    for sent_idx, (src_sent, tgt_sent) in enumerate(
+                        zip(source_sentences, target_sentences)
+                    ):
+                        record_id = (
+                            f"fce_{self.l1_code}_{xml_path.stem}"
+                            f"_a{answer_idx}_p{para_idx}_s{sent_idx}"
+                        )
+                        records.append(
+                            LearnerRecord(
+                                record_id=record_id,
+                                l1_code=self.l1_code,
+                                source_text=src_sent,
+                                target_text=tgt_sent,
+                                metadata={
+                                    **metadata_base,
+                                    "granularity": "sentence",
+                                },
+                            )
+                        )
+
+        if matching_script_count > 0 and matching_answer_count == 0:
+            logger.warning(
+                "Found %d script(s) matching L1=%r in '%s', but none contained "
+                "answer elements.",
+                matching_script_count, self.l1_name_in_corpus, xml_path,
+            )
 
         return records
 
