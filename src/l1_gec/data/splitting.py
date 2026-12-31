@@ -162,7 +162,7 @@ def split_fce_records_by_official_partition(
             raise SplitConfigError(f"Record {record.record_id!r} lacks source_file metadata.")
         if not isinstance(group_id, str) or not group_id:
             raise SplitConfigError(f"Record {record.record_id!r} lacks answer_group_id metadata.")
-        match = re.match(r"^(train|dev|test)(?:\\b|[(_-])", source_file.lower())
+        match = re.match(r"^(train|dev|test)(?:\b|[(_-])", source_file.lower())
         if match is None:
             raise SplitConfigError(f"Unrecognized official FCE filename: {source_file!r}.")
         partition = match.group(1)
