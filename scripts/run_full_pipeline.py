@@ -33,7 +33,7 @@ HOW TO RUN (once you have the corpus)
 ----------------------------------------
     python scripts/run_full_pipeline.py \\
         --data-path /path/to/your/fce_corpus \\
-        --l1-name Turkish \\
+        --l1-name tr \\
         --run-gector \\        # optional, requires gector installed + vocab file
         --run-api              # optional, costs real money, requires OPENAI_API_KEY
 
@@ -163,7 +163,7 @@ def stage_annotate_gold(test_records: list) -> list:
 
 
 def stage_run_baselines(
-    args: argparse.Namespace, test_records: list
+    args: argparse.Namespace, test_records: list, experiment_dir: Path
 ) -> dict[str, list[str]]:
     """Stage 3: run each inference-only baseline. Each is independently
     optional — a failure or missing dependency in one does not block the
@@ -221,55 +221,19 @@ def stage_run_baselines(
             run_finetuned_t5_inference,
         )
 
-        experiment_root = Path("experiments")
-
-        experiment_dirs = sorted(
-            experiment_root.glob("finetune_t5_*"),
-            key=lambda p: p.stat().st_mtime,
-            reverse=True,
+        best_checkpoint = experiment_dir / "checkpoints" / "best"
+        if not best_checkpoint.is_dir():
+            raise FileNotFoundError(
+                f"Freshly trained T5 checkpoint not found: {best_checkpoint}"
+            )
+        predictions["t5_base_finetuned"] = run_finetuned_t5_inference(
+            test_records,
+            model_checkpoint=best_checkpoint,
         )
-
-        if experiment_dirs:
-
-            best_checkpoint = (
-                experiment_dirs[0]
-                / "checkpoints"
-                / "best"
-            )
-
-            cache_file = PREDICTIONS_DIR / "t5_base_finetuned_official_v2.json"
-
-            if cache_file.exists():
-                logger.info("Loading cached T5 predictions...")
-
-                with open(cache_file, "r", encoding="utf-8") as f:
-                    predictions["t5_base_finetuned"] = json.load(f)
-
-            else:
-                predictions["t5_base_finetuned"] = (
-                    run_finetuned_t5_inference(
-                        test_records,
-                        model_checkpoint=best_checkpoint,
-                    )
-                )
-
-                logger.info(
-                    "Fine-tuned T5: produced %d predictions.",
-                    len(predictions["t5_base_finetuned"]),
-                )
-
-                with open(cache_file, "w", encoding="utf-8") as f:
-                    json.dump(
-                        predictions["t5_base_finetuned"],
-                        f,
-                        ensure_ascii=False,
-                        indent=2,
-                    )
-
-        else:
-            logger.warning(
-                "No fine-tuned checkpoint found. Skipping T5 evaluation."
-            )
+        logger.info(
+            "Fine-tuned T5: produced %d predictions.",
+            len(predictions["t5_base_finetuned"]),
+        )
 
     except Exception:
         logger.exception(
@@ -451,9 +415,9 @@ def main() -> int:
         # Train first. Baseline inference must never pick up an older checkpoint
         # that may have used the previous random, answer-leaking split.
         logger.info("Training a fresh T5 checkpoint on the official FCE train split.")
-        stage_finetune(args)
+        experiment_dir = stage_finetune(args)
 
-        baseline_predictions = stage_run_baselines(args, test)
+        baseline_predictions = stage_run_baselines(args, test, experiment_dir)
 
         all_category_scores = stage_evaluate(
             test,
